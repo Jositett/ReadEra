@@ -1,0 +1,779 @@
+# ReadEra: Modern Tech Stack Requirements & Implementation Guide
+
+## Executive Summary
+
+This document outlines a complete rebuild of ReadEra using modern, scalable technologies optimized for performance, developer experience, and maintainability. The new stack addresses current limitations while preserving all existing functionality.
+
+## Current Stack Limitations
+
+### Django/Python Stack Issues
+- **Performance**: Synchronous request handling limits concurrent users
+- **Real-time Features**: Limited WebSocket support for live updates
+- **Frontend**: Server-side rendering limits interactivity
+- **Mobile**: No native mobile app capability
+- **Scaling**: Monolithic architecture harder to scale independently
+- **Developer Experience**: Slower iteration cycles
+
+## Recommended Modern Tech Stack
+
+### Backend: Node.js + TypeScript
+```typescript
+// Core Technologies
+- Runtime: Node.js 20+ with TypeScript 5+
+- Framework: Fastify or Express.js with Helmet security
+- Database: PostgreSQL 15+ with Prisma ORM
+- Cache: Redis 7+ for sessions and caching
+- Search: Elasticsearch 8+ for content search
+- Queue: BullMQ with Redis for background jobs
+- File Storage: AWS S3 or MinIO for content files
+- Auth: JWT with refresh tokens + OAuth providers
+```
+
+### Frontend: Next.js 14 + React
+```typescript
+// Frontend Stack
+- Framework: Next.js 14 with App Router
+- UI Library: React 18 with TypeScript
+- Styling: Tailwind CSS + Headless UI
+- State Management: Zustand or React Query
+- Forms: React Hook Form + Zod validation
+- Icons: Lucide React or Heroicons
+- Charts: Recharts or Chart.js
+- PWA: Next.js PWA plugin for offline support
+```
+
+### Mobile: React Native + Expo
+```typescript
+// Mobile Stack
+- Framework: React Native with Expo SDK 50+
+- Navigation: React Navigation 6
+- State: Same as web (Zustand/React Query)
+- Storage: AsyncStorage + SQLite for offline
+- Push Notifications: Expo Notifications
+- File System: Expo FileSystem for downloads
+```
+
+### Infrastructure & DevOps
+```yaml
+# Infrastructure
+- Containerization: Docker + Docker Compose
+- Orchestration: Kubernetes or Docker Swarm
+- CI/CD: GitHub Actions or GitLab CI
+- Monitoring: Grafana + Prometheus
+- Logging: ELK Stack (Elasticsearch, Logstash, Kibana)
+- CDN: CloudFlare or AWS CloudFront
+- Deployment: Vercel (frontend) + Railway/Render (backend)
+```
+
+## Detailed Technical Requirements
+
+### 1. Database Schema (PostgreSQL + Prisma)
+
+```prisma
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  username      String   @unique
+  passwordHash  String
+  role          Role     @default(USER)
+  tier          Tier     @default(FREE)
+  avatar        String?
+  preferences   Json     @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Relations
+  content       Content[]
+  highlights    Highlight[]
+  progress      ReadingProgress[]
+  follows       Follow[]
+  subscriptions Subscription[]
+  
+  @@map("users")
+}
+
+model Content {
+  id              String      @id @default(cuid())
+  title           String
+  slug            String      @unique
+  description     String?
+  content         String      @db.Text
+  contentType     ContentType
+  status          Status      @default(DRAFT)
+  tier            Tier        @default(FREE)
+  authorId        String
+  fileUrl         String?
+  coverImage      String?
+  metadata        Json        @default("{}")
+  viewCount       Int         @default(0)
+  estimatedTime   Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  // Relations
+  author          User        @relation(fields: [authorId], references: [id])
+  highlights      Highlight[]
+  progress        ReadingProgress[]
+  tags            ContentTag[]
+  
+  @@map("content")
+}
+
+model Highlight {
+  id            String   @id @default(cuid())
+  userId        String
+  contentId     String
+  text          String   @db.Text
+  color         String   @default("yellow")
+  position      Json
+  note          String?
+  createdAt     DateTime @default(now())
+  
+  // Relations
+  user          User     @relation(fields: [userId], references: [id])
+  content       Content  @relation(fields: [contentId], references: [id])
+  
+  @@map("highlights")
+}
+
+model ReadingProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  contentId   String
+  progress    Float    @default(0)
+  position    String?
+  timeSpent   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+  content     Content  @relation(fields: [contentId], references: [id])
+  
+  @@unique([userId, contentId])
+  @@map("reading_progress")
+}
+
+model Subscription {
+  id              String            @id @default(cuid())
+  userId          String
+  tier            Tier
+  status          SubscriptionStatus
+  stripeId        String?           @unique
+  currentPeriodEnd DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  
+  // Relations
+  user            User              @relation(fields: [userId], references: [id])
+  
+  @@map("subscriptions")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  MODERATOR
+  USER
+}
+
+enum Tier {
+  FREE
+  PREMIUM
+  PRO
+}
+
+enum ContentType {
+  BOOK
+  ARTICLE
+  NEWSLETTER
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  UNPAID
+}
+```
+
+### 2. Backend API Architecture (Node.js + Fastify)
+
+```typescript
+// src/server.ts
+import Fastify from 'fastify'
+import { PrismaClient } from '@prisma/client'
+import { authPlugin } from './plugins/auth'
+import { contentRoutes } from './routes/content'
+import { userRoutes } from './routes/users'
+import { uploadRoutes } from './routes/upload'
+
+const prisma = new PrismaClient()
+const fastify = Fastify({ logger: true })
+
+// Plugins
+await fastify.register(authPlugin)
+await fastify.register(import('@fastify/cors'))
+await fastify.register(import('@fastify/multipart'))
+await fastify.register(import('@fastify/rate-limit'))
+
+// Routes
+await fastify.register(contentRoutes, { prefix: '/api/content' })
+await fastify.register(userRoutes, { prefix: '/api/users' })
+await fastify.register(uploadRoutes, { prefix: '/api/upload' })
+
+// Content Processing Service
+// src/services/contentProcessor.ts
+import { Queue } from 'bullmq'
+import { parseEPUB } from './parsers/epub'
+import { parsePDF } from './parsers/pdf'
+
+export class ContentProcessor {
+  private queue = new Queue('content-processing')
+  
+  async processFile(fileBuffer: Buffer, contentType: string) {
+    const job = await this.queue.add('process-content', {
+      fileBuffer: fileBuffer.toString('base64'),
+      contentType,
+      timestamp: Date.now()
+    })
+    
+    return job.id
+  }
+  
+  async processEPUB(buffer: Buffer) {
+    const { title, author, chapters, metadata } = await parseEPUB(buffer)
+    return {
+      title,
+      author,
+      content: chapters.join('\n\n'),
+      metadata,
+      estimatedTime: this.calculateReadTime(chapters.join(' '))
+    }
+  }
+  
+  private calculateReadTime(text: string): number {
+    const wordsPerMinute = 200
+    const wordCount = text.split(/\s+/).length
+    return Math.ceil(wordCount / wordsPerMinute)
+  }
+}
+
+// Real-time Updates with WebSockets
+// src/plugins/websocket.ts
+import { FastifyInstance } from 'fastify'
+import { Server } from 'socket.io'
+
+export async function websocketPlugin(fastify: FastifyInstance) {
+  const io = new Server(fastify.server, {
+    cors: { origin: process.env.FRONTEND_URL }
+  })
+  
+  io.on('connection', (socket) => {
+    socket.on('join-reading-session', (contentId: string) => {
+      socket.join(`content-${contentId}`)
+    })
+    
+    socket.on('progress-update', (data) => {
+      socket.to(`content-${data.contentId}`).emit('user-progress', data)
+    })
+  })
+  
+  fastify.decorate('io', io)
+}
+```
+
+### 3. Frontend Architecture (Next.js + React)
+
+```typescript
+// app/layout.tsx
+import { Inter } from 'next/font/google'
+import { Providers } from './providers'
+import { Navbar } from '@/components/Navbar'
+
+const inter = Inter({ subsets: ['latin'] })
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <body className={inter.className}>
+        <Providers>
+          <Navbar />
+          <main className="min-h-screen">{children}</main>
+        </Providers>
+      </body>
+    </html>
+  )
+}
+
+// components/Reader/UnifiedReader.tsx
+'use client'
+import { useState, useEffect } from 'react'
+import { useReadingProgress } from '@/hooks/useReadingProgress'
+import { useTheme } from '@/hooks/useTheme'
+import { HighlightTool } from './HighlightTool'
+import { TTSControls } from './TTSControls'
+import { ProgressBar } from './ProgressBar'
+
+interface ReaderProps {
+  content: Content
+  initialProgress?: number
+}
+
+export function UnifiedReader({ content, initialProgress = 0 }: ReaderProps) {
+  const { progress, updateProgress } = useReadingProgress(content.id)
+  const { theme, fontSize, lineHeight } = useTheme()
+  const [selectedText, setSelectedText] = useState('')
+  
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollPercent = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100
+      updateProgress(scrollPercent)
+    }
+    
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [updateProgress])
+  
+  return (
+    <div className={`reader-container theme-${theme}`}>
+      <ProgressBar progress={progress} />
+      <TTSControls content={content.content} />
+      
+      <article 
+        className="prose max-w-none"
+        style={{ 
+          fontSize: `${fontSize}px`,
+          lineHeight: lineHeight 
+        }}
+        onMouseUp={() => {
+          const selection = window.getSelection()?.toString()
+          if (selection) setSelectedText(selection)
+        }}
+      >
+        <div dangerouslySetInnerHTML={{ __html: content.content }} />
+      </article>
+      
+      {selectedText && (
+        <HighlightTool 
+          text={selectedText}
+          contentId={content.id}
+          onHighlight={() => setSelectedText('')}
+        />
+      )}
+    </div>
+  )
+}
+
+// hooks/useReadingProgress.ts
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
+
+export function useReadingProgress(contentId: string) {
+  const { data: progress = 0 } = useQuery({
+    queryKey: ['progress', contentId],
+    queryFn: () => api.getProgress(contentId)
+  })
+  
+  const updateMutation = useMutation({
+    mutationFn: (newProgress: number) => 
+      api.updateProgress(contentId, newProgress),
+    onSuccess: () => {
+      // Invalidate and refetch
+      queryClient.invalidateQueries(['progress', contentId])
+    }
+  })
+  
+  return {
+    progress,
+    updateProgress: updateMutation.mutate
+  }
+}
+```
+
+### 4. Mobile App (React Native + Expo)
+
+```typescript
+// App.tsx
+import { NavigationContainer } from '@react-navigation/native'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AuthProvider } from './src/contexts/AuthContext'
+import { HomeScreen } from './src/screens/HomeScreen'
+import { ReaderScreen } from './src/screens/ReaderScreen'
+
+const Stack = createNativeStackNavigator()
+const queryClient = new QueryClient()
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <NavigationContainer>
+          <Stack.Navigator>
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="Reader" component={ReaderScreen} />
+          </Stack.Navigator>
+        </NavigationContainer>
+      </AuthProvider>
+    </QueryClientProvider>
+  )
+}
+
+// src/screens/ReaderScreen.tsx
+import React, { useState, useEffect } from 'react'
+import { ScrollView, Text, View } from 'react-native'
+import { useOfflineContent } from '../hooks/useOfflineContent'
+import { ProgressTracker } from '../components/ProgressTracker'
+import { HighlightManager } from '../components/HighlightManager'
+
+export function ReaderScreen({ route }) {
+  const { contentId } = route.params
+  const { content, isOffline } = useOfflineContent(contentId)
+  const [scrollProgress, setScrollProgress] = useState(0)
+  
+  const handleScroll = (event) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent
+    const progress = (contentOffset.y / (contentSize.height - layoutMeasurement.height)) * 100
+    setScrollProgress(progress)
+  }
+  
+  return (
+    <View style={{ flex: 1 }}>
+      <ProgressTracker progress={scrollProgress} contentId={contentId} />
+      <ScrollView onScroll={handleScroll} scrollEventThrottle={16}>
+        <HighlightManager contentId={contentId}>
+          <Text style={{ fontSize: 16, lineHeight: 24, padding: 20 }}>
+            {content?.content}
+          </Text>
+        </HighlightManager>
+      </ScrollView>
+    </View>
+  )
+}
+```
+
+### 5. Infrastructure & Deployment
+
+```yaml
+# docker-compose.yml
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: readera
+      POSTGRES_USER: readera
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+  
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+  
+  elasticsearch:
+    image: elasticsearch:8.11.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    ports:
+      - "9200:9200"
+  
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://readera:password@postgres:5432/readera
+      REDIS_URL: redis://redis:6379
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    ports:
+      - "3001:3001"
+    depends_on:
+      - postgres
+      - redis
+      - elasticsearch
+  
+  frontend:
+    build: ./frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:3001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+
+# .github/workflows/ci.yml
+name: CI/CD Pipeline
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Run tests
+        run: npm test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/test
+      
+      - name: Build application
+        run: npm run build
+  
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+      - name: Deploy to production
+        run: |
+          # Deploy backend to Railway/Render
+          # Deploy frontend to Vercel
+          # Update mobile app via EAS
+```
+
+### 6. Performance & Optimization
+
+```typescript
+// Performance Monitoring
+// src/lib/monitoring.ts
+import { createPrometheusMetrics } from 'prom-client'
+
+export const metrics = {
+  httpRequests: new Counter({
+    name: 'http_requests_total',
+    help: 'Total HTTP requests',
+    labelNames: ['method', 'route', 'status']
+  }),
+  
+  readingTime: new Histogram({
+    name: 'reading_session_duration',
+    help: 'Reading session duration in minutes',
+    buckets: [1, 5, 10, 30, 60, 120]
+  }),
+  
+  contentProcessing: new Histogram({
+    name: 'content_processing_duration',
+    help: 'Content processing time in seconds',
+    buckets: [1, 5, 10, 30, 60]
+  })
+}
+
+// Caching Strategy
+// src/lib/cache.ts
+import Redis from 'ioredis'
+
+const redis = new Redis(process.env.REDIS_URL)
+
+export class CacheManager {
+  async getContent(id: string) {
+    const cached = await redis.get(`content:${id}`)
+    return cached ? JSON.parse(cached) : null
+  }
+  
+  async setContent(id: string, content: any, ttl = 3600) {
+    await redis.setex(`content:${id}`, ttl, JSON.stringify(content))
+  }
+  
+  async invalidateUserCache(userId: string) {
+    const keys = await redis.keys(`user:${userId}:*`)
+    if (keys.length > 0) {
+      await redis.del(...keys)
+    }
+  }
+}
+
+// Database Optimization
+// prisma/migrations/add_indexes.sql
+CREATE INDEX CONCURRENTLY idx_content_author_status ON content(author_id, status);
+CREATE INDEX CONCURRENTLY idx_content_type_tier ON content(content_type, tier);
+CREATE INDEX CONCURRENTLY idx_reading_progress_user ON reading_progress(user_id, updated_at);
+CREATE INDEX CONCURRENTLY idx_highlights_content ON highlights(content_id, created_at);
+```
+
+### 7. Security Implementation
+
+```typescript
+// src/middleware/security.ts
+import helmet from 'helmet'
+import rateLimit from 'express-rate-limit'
+import { body, validationResult } from 'express-validator'
+
+// Rate limiting
+export const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100, // limit each IP to 100 requests per windowMs
+  message: 'Too many requests from this IP'
+})
+
+export const uploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 10, // limit uploads
+  message: 'Upload limit exceeded'
+})
+
+// Input validation
+export const validateContent = [
+  body('title').isLength({ min: 1, max: 255 }).trim().escape(),
+  body('description').optional().isLength({ max: 1000 }).trim().escape(),
+  body('content').isLength({ min: 1 }).trim(),
+  (req, res, next) => {
+    const errors = validationResult(req)
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() })
+    }
+    next()
+  }
+]
+
+// File upload security
+export const validateFileUpload = (req, res, next) => {
+  const allowedTypes = ['application/epub+zip', 'application/pdf', 'text/markdown']
+  const maxSize = 50 * 1024 * 1024 // 50MB
+  
+  if (!allowedTypes.includes(req.file.mimetype)) {
+    return res.status(400).json({ error: 'Invalid file type' })
+  }
+  
+  if (req.file.size > maxSize) {
+    return res.status(400).json({ error: 'File too large' })
+  }
+  
+  next()
+}
+```
+
+## Migration Strategy
+
+### Phase 1: Infrastructure Setup (Week 1-2)
+1. Set up new repositories and CI/CD pipelines
+2. Configure PostgreSQL, Redis, and Elasticsearch
+3. Implement basic authentication and user management
+4. Create database schema and migrations
+
+### Phase 2: Core API Development (Week 3-4)
+1. Build content management APIs
+2. Implement file upload and processing
+3. Create reading progress tracking
+4. Add search functionality
+
+### Phase 3: Frontend Development (Week 5-6)
+1. Build Next.js application with core pages
+2. Implement unified reader component
+3. Add theme system and preferences
+4. Create admin dashboard
+
+### Phase 4: Mobile App (Week 7-8)
+1. Set up React Native with Expo
+2. Implement offline reading capabilities
+3. Add push notifications
+4. Create mobile-optimized reader
+
+### Phase 5: Advanced Features (Week 9-10)
+1. Real-time collaboration features
+2. Advanced analytics and reporting
+3. Payment integration with Stripe
+4. Performance optimization
+
+### Phase 6: Migration & Launch (Week 11-12)
+1. Data migration from Django to new stack
+2. User testing and bug fixes
+3. Performance testing and optimization
+4. Production deployment and monitoring
+
+## Expected Benefits
+
+### Performance Improvements
+- **50% faster page loads** with Next.js SSR/SSG
+- **Real-time updates** with WebSocket connections
+- **Better mobile performance** with native app
+- **Improved search** with Elasticsearch
+
+### Developer Experience
+- **Type safety** with TypeScript across stack
+- **Faster development** with hot reloading
+- **Better testing** with modern testing frameworks
+- **Easier deployment** with containerization
+
+### Scalability
+- **Horizontal scaling** with microservices architecture
+- **Better caching** with Redis and CDN
+- **Queue-based processing** for heavy operations
+- **Database optimization** with proper indexing
+
+### User Experience
+- **Offline-first** mobile app
+- **Real-time collaboration** features
+- **Better accessibility** with modern components
+- **Progressive Web App** capabilities
+
+## Cost Considerations
+
+### Development Costs
+- **Initial Development**: 3-4 months with 2-3 developers
+- **Migration Effort**: 2-3 weeks for data and user migration
+- **Training**: 1 week for team to learn new stack
+
+### Infrastructure Costs (Monthly)
+- **Database**: $50-200 (managed PostgreSQL)
+- **Cache/Queue**: $30-100 (Redis)
+- **Search**: $100-300 (Elasticsearch)
+- **CDN**: $20-100 (CloudFlare/AWS)
+- **Hosting**: $100-500 (Vercel + Railway/Render)
+- **Total**: $300-1200/month (scales with usage)
+
+### Long-term Benefits
+- **Reduced maintenance** with modern tooling
+- **Faster feature development** with better DX
+- **Better performance** leading to higher user retention
+- **Mobile app** opens new user acquisition channels
+
+This modern tech stack provides a solid foundation for scaling ReadEra to millions of users while maintaining excellent developer experience and user satisfaction.

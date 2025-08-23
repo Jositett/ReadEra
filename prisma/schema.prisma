@@ -1,0 +1,184 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  username      String   @unique
+  passwordHash  String
+  role          Role     @default(USER)
+  tier          Tier     @default(FREE)
+  avatar        String?
+  preferences   Json     @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relations
+  content       Content[]
+  highlights    Highlight[]
+  progress      ReadingProgress[]
+  followers     Follow[] @relation("UserFollowers")
+  following     Follow[] @relation("UserFollowing")
+  subscriptions Subscription[]
+
+  @@map("users")
+}
+
+model Content {
+  id              String      @id @default(cuid())
+  title           String
+  slug            String      @unique
+  description     String?
+  content         String      @db.Text
+  contentType     ContentType
+  status          Status      @default(DRAFT)
+  tier            Tier        @default(FREE)
+  authorId        String
+  fileUrl         String?
+  coverImage      String?
+  metadata        Json        @default("{}")
+  viewCount       Int         @default(0)
+  estimatedTime   Int         @default(0)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  // Relations
+  author          User        @relation(fields: [authorId], references: [id])
+  highlights      Highlight[]
+  progress        ReadingProgress[]
+  tags            ContentTag[]
+
+  @@map("content")
+}
+
+model Highlight {
+  id            String   @id @default(cuid())
+  userId        String
+  contentId     String
+  text          String   @db.Text
+  color         String   @default("yellow")
+  position      Json
+  note          String?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  user          User     @relation(fields: [userId], references: [id])
+  content       Content  @relation(fields: [contentId], references: [id])
+
+  @@map("highlights")
+}
+
+model ReadingProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  contentId   String
+  progress    Float    @default(0)
+  position    String?
+  timeSpent   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+  content     Content  @relation(fields: [contentId], references: [id])
+
+  @@unique([userId, contentId])
+  @@map("reading_progress")
+}
+
+model Subscription {
+  id              String            @id @default(cuid())
+  userId          String
+  tier            Tier
+  status          SubscriptionStatus
+  stripeId        String?           @unique
+  currentPeriodEnd DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  // Relations
+  user            User              @relation(fields: [userId], references: [id])
+
+  @@map("subscriptions")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  // Relations
+  follower    User     @relation("UserFollowers", fields: [followerId], references: [id])
+  following   User     @relation("UserFollowing", fields: [followingId], references: [id])
+
+  @@unique([followerId, followingId])
+  @@map("follows")
+}
+
+model ContentTag {
+  id        String   @id @default(cuid())
+  contentId String
+  tagId     String
+  createdAt DateTime @default(now())
+
+  // Relations
+  content    Content   @relation(fields: [contentId], references: [id])
+  tag        Tag       @relation(fields: [tagId], references: [id])
+
+  @@unique([contentId, tagId])
+  @@map("content_tags")
+}
+
+model Tag {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  slug        String       @unique
+  description String?
+  createdAt   DateTime     @default(now())
+
+  // Relations
+  content     ContentTag[]
+
+  @@map("tags")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  MODERATOR
+  USER
+}
+
+enum Tier {
+  FREE
+  PREMIUM
+  PRO
+}
+
+enum ContentType {
+  BOOK
+  ARTICLE
+  NEWSLETTER
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  CANCELED
+  PAST_DUE
+  UNPAID
+}
