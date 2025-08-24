@@ -8,7 +8,7 @@ import { successResponse } from "../utils/response";
 export async function healthRoutes(fastify: FastifyInstance) {
   // Basic health check endpoint
   fastify.get(
-    "/health",
+    "/",
     async (_request: FastifyRequest, reply: FastifyReply) => {
       const health = {
         status: "ok",

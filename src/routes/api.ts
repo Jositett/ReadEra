@@ -8,7 +8,7 @@ import packageJson from "../../package.json";
  */
 export async function apiRoutes(fastify: FastifyInstance) {
   // API info endpoint
-  fastify.get("/", async (_request: FastifyRequest, reply: FastifyReply) => {
+  fastify.get("/api", async (_request: FastifyRequest, reply: FastifyReply) => {
     const apiInfo = {
       name: packageJson.name,
       version: packageJson.version,

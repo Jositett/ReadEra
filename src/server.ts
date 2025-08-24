@@ -18,6 +18,8 @@ import { progressRoutes } from "./routes/progress";
 import { userRoutes } from "./routes/users";
 import { uploadRoutes } from "./routes/upload";
 import { highlightRoutes } from "./routes/highlights";
+import { searchRoutes } from "./routes/search";
+// import websocketPlugin from "./plugins/websocket"; // Temporarily disabled
 
 // Load environment variables
 dotenv.config();
@@ -61,9 +63,15 @@ fastify.decorate("prisma", prisma);
 // Register plugins in the correct order
 const registerPlugins = async () => {
   try {
-    // 1. Security plugins (register first)
+    // 1. Direct CORS registration
+    await fastify.register(import("@fastify/cors"), {
+      origin: true,
+      credentials: true,
+      methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"]
+    });
+    
+    // 2. Security plugins
     await fastify.register(helmetPlugin);
-    await fastify.register(corsPlugin);
 
     // 2. File upload support
     await fastify.register(import("@fastify/multipart"), {
@@ -125,6 +133,9 @@ const registerRoutes = async () => {
     // Highlight management routes (requires auth)
     await fastify.register(highlightRoutes, { prefix: "/api/highlights" });
 
+    // Search routes (requires auth)
+    await fastify.register(searchRoutes, { prefix: "/api/search" });
+
     fastify.log.info("All routes registered successfully");
     fastify.log.info("📝 Users API: Available at /api/users");
     fastify.log.info("📁 Upload API: Available at /api/upload");
@@ -163,6 +174,7 @@ const gracefulShutdown = async (signal: string) => {
 // Register signal handlers for graceful shutdown
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGUSR2", () => gracefulShutdown("SIGUSR2")); // For tsx watch
 
 // Start server
 const start = async () => {
@@ -192,6 +204,8 @@ const start = async () => {
     fastify.log.info(`👥 Users API: Available at /api/users`);
     fastify.log.info(`📁 Upload API: Available at /api/upload`);
     fastify.log.info(`🖍️ Highlights API: Available at /api/highlights`);
+    fastify.log.info(`🔍 Search API: Available at /api/search`);
+    // fastify.log.info(`🔌 WebSocket: Real-time collaboration enabled`); // Temporarily disabled
   } catch (err) {
     fastify.log.error({
       msg: "Failed to start server",
