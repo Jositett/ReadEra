@@ -85,38 +85,41 @@ export async function apiRoutes(fastify: FastifyInstance) {
   });
 
   // API documentation endpoint (placeholder for future Swagger/OpenAPI integration)
-  fastify.get("/docs", async (_request: FastifyRequest, reply: FastifyReply) => {
-    const docsInfo = {
-      title: "ReadEra API Documentation",
-      version: packageJson.version,
-      description: "Complete API documentation for ReadEra platform",
-      endpoints: {
-        swagger: "/docs/swagger",
-        redoc: "/docs/redoc",
-        openapi: "/docs/openapi.json",
-      },
-      authentication: {
-        type: "JWT Bearer Token",
-        header: "Authorization: Bearer <token>",
-        refresh: "POST /auth/refresh",
-      },
-      baseUrl: process.env.API_BASE_URL || "http://localhost:4000",
-      contact: {
-        name: "ReadEra Team",
-        email: "support@readera.com",
-        url: "https://readera.com",
-      },
-      license: {
-        name: packageJson.license,
-        url: "https://opensource.org/licenses/MIT",
-      },
-      timestamp: new Date().toISOString(),
-    };
+  fastify.get(
+    "/docs",
+    async (_request: FastifyRequest, reply: FastifyReply) => {
+      const docsInfo = {
+        title: "ReadEra API Documentation",
+        version: packageJson.version,
+        description: "Complete API documentation for ReadEra platform",
+        endpoints: {
+          swagger: "/docs/swagger",
+          redoc: "/docs/redoc",
+          openapi: "/docs/openapi.json",
+        },
+        authentication: {
+          type: "JWT Bearer Token",
+          header: "Authorization: Bearer <token>",
+          refresh: "POST /auth/refresh",
+        },
+        baseUrl: process.env.API_BASE_URL || "http://localhost:4000",
+        contact: {
+          name: "ReadEra Team",
+          email: "support@readera.com",
+          url: "https://readera.com",
+        },
+        license: {
+          name: packageJson.license,
+          url: "https://opensource.org/licenses/MIT",
+        },
+        timestamp: new Date().toISOString(),
+      };
 
-    return reply.send(
-      successResponse(docsInfo, "API documentation information"),
-    );
-  });
+      return reply.send(
+        successResponse(docsInfo, "API documentation information"),
+      );
+    },
+  );
 
   // OpenAPI/Swagger spec endpoint (placeholder)
   fastify.get(

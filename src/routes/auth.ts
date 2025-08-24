@@ -278,6 +278,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         };
 
         // Remove password hash from response
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { passwordHash, ...userWithoutPassword } = user;
 
         fastify.log.info({

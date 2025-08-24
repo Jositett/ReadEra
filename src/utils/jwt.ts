@@ -107,6 +107,7 @@ export function refreshAccessToken(refreshToken: string): string {
   const payload = verifyToken(refreshToken, true);
 
   // Generate new access token with the same payload (without type)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { type, ...accessPayload } = payload as any;
 
   return generateAccessToken(accessPayload);
@@ -127,6 +128,7 @@ export function extractTokenFromHeader(authHeader: string): string | null {
  * Generate secure random token for password reset, etc.
  */
 export function generateSecureToken(length = 32): string {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const crypto = require("crypto");
   return crypto.randomBytes(length).toString("hex");
 }

@@ -143,6 +143,7 @@ export function forbiddenResponse(requestId?: string): APIResponse {
  * Format user data for API response (remove sensitive information)
  */
 export function formatUserResponse(user: any) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { passwordHash, ...userWithoutPassword } = user;
   return userWithoutPassword;
 }

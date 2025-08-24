@@ -140,7 +140,10 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
  * Check if user has required role
  */
 export function checkRole(allowedRoles: string[]) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  return async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
     if (!request.user) {
       return reply.code(401).send({
         statusCode: 401,
@@ -166,7 +169,10 @@ export function checkRole(allowedRoles: string[]) {
  * Check if user owns the resource or has admin role
  */
 export function checkOwnershipOrAdmin(resourceUserId: string) {
-  return async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+  return async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
     if (!request.user) {
       return reply.code(401).send({
         statusCode: 401,

@@ -1,0 +1,353 @@
+import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import { pipeline } from "stream/promises";
+import { createWriteStream } from "fs";
+import { mkdir } from "fs/promises";
+import path from "path";
+import { z } from "zod";
+import {
+  successResponse,
+  errorResponse,
+  validationErrorResponse,
+} from "../utils/response";
+
+const UPLOAD_DIR = path.join(process.cwd(), "uploads");
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
+const ALLOWED_TYPES = [
+  "application/epub+zip",
+  "application/pdf",
+  "text/markdown",
+  "text/plain",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
+
+export async function uploadRoutes(fastify: FastifyInstance) {
+  // Ensure upload directory exists
+  await mkdir(UPLOAD_DIR, { recursive: true });
+
+  // Upload file (requires authentication)
+  fastify.post(
+    "/",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const data = await request.file();
+
+        if (!data) {
+          return reply.code(400).send(errorResponse("No file uploaded"));
+        }
+
+        // Validate file type
+        if (!ALLOWED_TYPES.includes(data.mimetype)) {
+          return reply
+            .code(400)
+            .send(
+              errorResponse(
+                `Invalid file type. Allowed types: ${ALLOWED_TYPES.join(", ")}`,
+              ),
+            );
+        }
+
+        // Generate unique filename
+        const timestamp = Date.now();
+        const filename = `${timestamp}-${data.filename.replace(/[^a-zA-Z0-9.-]/g, "")}`;
+        const filepath = path.join(UPLOAD_DIR, filename);
+
+        // Check file size during upload
+        let fileSize = 0;
+        const writeStream = createWriteStream(filepath);
+
+        // Monitor file size
+        data.file.on("data", (chunk) => {
+          fileSize += chunk.length;
+          if (fileSize > MAX_FILE_SIZE) {
+            writeStream.destroy();
+            throw new Error("File too large");
+          }
+        });
+
+        try {
+          await pipeline(data.file, writeStream);
+        } catch (error: any) {
+          // Clean up partial file
+          try {
+            await import("fs/promises").then((fs) => fs.unlink(filepath));
+          } catch {
+            // Ignore cleanup errors
+          }
+
+          if (error.message === "File too large") {
+            return reply
+              .code(413)
+              .send(errorResponse("File too large (max 50MB)"));
+          }
+          throw error;
+        }
+
+        const fileInfo = {
+          id: `file_${timestamp}`,
+          filename: data.filename,
+          originalName: data.filename,
+          mimetype: data.mimetype,
+          size: fileSize,
+          path: `/uploads/${filename}`,
+          uploadedBy: request.user!.id,
+          uploadedAt: new Date().toISOString(),
+        };
+
+        fastify.log.info({
+          msg: "File uploaded successfully",
+          fileId: fileInfo.id,
+          filename: data.filename,
+          size: fileSize,
+          userId: request.user!.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(201)
+          .send(successResponse(fileInfo, "File uploaded successfully"));
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "File upload error",
+          error: error.message,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to upload file"));
+      }
+    },
+  );
+
+  // Upload avatar (requires authentication)
+  fastify.post(
+    "/avatar",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const data = await request.file();
+
+        if (!data) {
+          return reply.code(400).send(errorResponse("No file uploaded"));
+        }
+
+        // Validate image type
+        const imageTypes = ["image/jpeg", "image/png", "image/webp"];
+        if (!imageTypes.includes(data.mimetype)) {
+          return reply
+            .code(400)
+            .send(
+              errorResponse("Invalid image type. Allowed: JPEG, PNG, WebP"),
+            );
+        }
+
+        // Smaller size limit for avatars
+        const maxAvatarSize = 5 * 1024 * 1024; // 5MB
+        let fileSize = 0;
+
+        const timestamp = Date.now();
+        const extension = path.extname(data.filename);
+        const filename = `avatar-${request.user!.id}-${timestamp}${extension}`;
+        const filepath = path.join(UPLOAD_DIR, "avatars", filename);
+
+        // Ensure avatars directory exists
+        await mkdir(path.dirname(filepath), { recursive: true });
+
+        const writeStream = createWriteStream(filepath);
+
+        data.file.on("data", (chunk) => {
+          fileSize += chunk.length;
+          if (fileSize > maxAvatarSize) {
+            writeStream.destroy();
+            throw new Error("Avatar too large");
+          }
+        });
+
+        try {
+          await pipeline(data.file, writeStream);
+        } catch (error: any) {
+          try {
+            await import("fs/promises").then((fs) => fs.unlink(filepath));
+          } catch {
+            // Ignore cleanup errors
+          }
+
+          if (error.message === "Avatar too large") {
+            return reply
+              .code(413)
+              .send(errorResponse("Avatar too large (max 5MB)"));
+          }
+          throw error;
+        }
+
+        const avatarUrl = `/uploads/avatars/${filename}`;
+
+        // Update user avatar in database
+        await fastify.prisma.user.update({
+          where: { id: request.user!.id },
+          data: { avatar: avatarUrl },
+        });
+
+        fastify.log.info({
+          msg: "Avatar uploaded successfully",
+          filename,
+          size: fileSize,
+          userId: request.user!.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(201)
+          .send(successResponse({ avatarUrl }, "Avatar uploaded successfully"));
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Avatar upload error",
+          error: error.message,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to upload avatar"));
+      }
+    },
+  );
+
+  // Process uploaded content file (requires authentication)
+  fastify.post(
+    "/process/:fileId",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { fileId } = request.params as { fileId: string };
+        const body = request.body as any;
+
+        const schema = z.object({
+          title: z.string().min(1).max(255),
+          description: z.string().optional(),
+          contentType: z.enum(["BOOK", "ARTICLE", "NEWSLETTER"]),
+          tier: z.enum(["FREE", "PREMIUM", "PRO"]).default("FREE"),
+        });
+
+        const validation = schema.safeParse(body);
+
+        if (!validation.success) {
+          return reply
+            .code(400)
+            .send(
+              validationErrorResponse(
+                validation.error.errors.map(
+                  (err) => `${err.path.join(".")}: ${err.message}`,
+                ),
+              ),
+            );
+        }
+
+        const { title, description, contentType, tier } = validation.data;
+
+        // For now, create a placeholder content entry
+        // In a real implementation, this would process the file content
+        const slug = title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
+
+        const content = await fastify.prisma.content.create({
+          data: {
+            title,
+            slug,
+            description,
+            content: "Content processing in progress...",
+            contentType,
+            tier,
+            status: "DRAFT",
+            authorId: request.user!.id,
+            metadata: { fileId, processingStatus: "pending" },
+            estimatedTime: 0,
+          },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            status: true,
+            createdAt: true,
+          },
+        });
+
+        fastify.log.info({
+          msg: "Content processing initiated",
+          contentId: content.id,
+          fileId,
+          userId: request.user!.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(201)
+          .send(
+            successResponse(
+              content,
+              "Content processing initiated successfully",
+            ),
+          );
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Content processing error",
+          error: error.message,
+          fileId: request.params,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to process content"));
+      }
+    },
+  );
+
+  // Serve uploaded files (with access control)
+  fastify.get(
+    "/:filename",
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { filename } = request.params as { filename: string };
+
+        // Basic security check
+        if (filename.includes("..") || filename.includes("/")) {
+          return reply.code(400).send(errorResponse("Invalid filename"));
+        }
+
+        return reply.sendFile(filename, UPLOAD_DIR);
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "File serve error",
+          error: error.message,
+          filename: request.params,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(404).send(errorResponse("File not found"));
+      }
+    },
+  );
+
+  // Serve avatar files
+  fastify.get(
+    "/avatars/:filename",
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { filename } = request.params as { filename: string };
+
+        if (filename.includes("..") || filename.includes("/")) {
+          return reply.code(400).send(errorResponse("Invalid filename"));
+        }
+
+        const avatarDir = path.join(UPLOAD_DIR, "avatars");
+
+        return reply.sendFile(filename, avatarDir);
+      } catch (error: any) {
+        return reply.code(404).send(errorResponse("Avatar not found"));
+      }
+    },
+  );
+}

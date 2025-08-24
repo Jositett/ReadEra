@@ -13,6 +13,11 @@ import { errorHandlerPlugin } from "./plugins/errorHandler";
 import { authRoutes } from "./routes/auth";
 import { healthRoutes } from "./routes/health";
 import { apiRoutes } from "./routes/api";
+import { contentRoutes } from "./routes/content";
+import { progressRoutes } from "./routes/progress";
+import { userRoutes } from "./routes/users";
+import { uploadRoutes } from "./routes/upload";
+import { highlightRoutes } from "./routes/highlights";
 
 // Load environment variables
 dotenv.config();
@@ -60,13 +65,27 @@ const registerPlugins = async () => {
     await fastify.register(helmetPlugin);
     await fastify.register(corsPlugin);
 
-    // 2. Rate limiting
+    // 2. File upload support
+    await fastify.register(import("@fastify/multipart"), {
+      limits: {
+        fileSize: 50 * 1024 * 1024, // 50MB
+      },
+    });
+
+    // 3. Static file serving
+    await fastify.register(import("@fastify/static"), {
+      root: process.cwd(),
+      prefix: "/uploads/",
+      serve: false, // We'll handle this in upload routes
+    });
+
+    // 4. Rate limiting
     await fastify.register(rateLimitPlugin);
 
-    // 3. Authentication
+    // 5. Authentication
     await fastify.register(authPlugin);
 
-    // 4. Error handling (register last)
+    // 6. Error handling (register last)
     await fastify.register(errorHandlerPlugin);
 
     fastify.log.info("All plugins registered successfully");
@@ -91,7 +110,25 @@ const registerRoutes = async () => {
     // Authentication routes (no auth required for login/register)
     await fastify.register(authRoutes, { prefix: "/auth" });
 
+    // Content management routes (requires auth for create/update/delete)
+    await fastify.register(contentRoutes, { prefix: "/api/content" });
+
+    // Reading progress routes (requires auth)
+    await fastify.register(progressRoutes, { prefix: "/api/progress" });
+
+    // User management routes (requires auth for most operations)
+    await fastify.register(userRoutes, { prefix: "/api/users" });
+
+    // File upload routes (requires auth)
+    await fastify.register(uploadRoutes, { prefix: "/api/upload" });
+
+    // Highlight management routes (requires auth)
+    await fastify.register(highlightRoutes, { prefix: "/api/highlights" });
+
     fastify.log.info("All routes registered successfully");
+    fastify.log.info("📝 Users API: Available at /api/users");
+    fastify.log.info("📁 Upload API: Available at /api/upload");
+    fastify.log.info("🖍️ Highlights API: Available at /api/highlights");
   } catch (error) {
     fastify.log.error({
       msg: "Failed to register routes",
@@ -150,6 +187,11 @@ const start = async () => {
     fastify.log.info(`🔐 Authentication: JWT with refresh tokens enabled`);
     fastify.log.info(`📚 Database: Prisma with PostgreSQL connected`);
     fastify.log.info(`🏥 Health checks: Available at /health`);
+    fastify.log.info(`📝 Content API: Available at /api/content`);
+    fastify.log.info(`📊 Progress API: Available at /api/progress`);
+    fastify.log.info(`👥 Users API: Available at /api/users`);
+    fastify.log.info(`📁 Upload API: Available at /api/upload`);
+    fastify.log.info(`🖍️ Highlights API: Available at /api/highlights`);
   } catch (err) {
     fastify.log.error({
       msg: "Failed to start server",
