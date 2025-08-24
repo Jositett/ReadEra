@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ThemeToggle } from './ThemeToggle';
+import { useAuth } from '../lib/auth';
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
 
   return (
     <header className="bg-background border-b border-border shadow-sm">
@@ -31,18 +33,32 @@ export default function Header() {
 
           <div className="hidden md:flex items-center space-x-4">
             <ThemeToggle />
-            <Link
-              href="/login"
-              className="text-muted-foreground hover:text-primary transition-colors"
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/register"
-              className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors"
-            >
-              Get Started
-            </Link>
+            {user ? (
+              <>
+                <span className="text-muted-foreground">Welcome, {user.username}</span>
+                <button
+                  onClick={logout}
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="text-muted-foreground hover:text-primary transition-colors"
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href="/register"
+                  className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors"
+                >
+                  Get Started
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="md:hidden flex items-center space-x-2">
@@ -70,12 +86,26 @@ export default function Header() {
               <Link href="/highlights" className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
                 Highlights
               </Link>
-              <Link href="/login" className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
-                Sign In
-              </Link>
-              <Link href="/register" className="block px-3 py-2 text-primary font-medium">
-                Get Started
-              </Link>
+              {user ? (
+                <>
+                  <span className="block px-3 py-2 text-muted-foreground">Welcome, {user.username}</span>
+                  <button
+                    onClick={logout}
+                    className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors w-full text-left"
+                  >
+                    Sign Out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
+                    Sign In
+                  </Link>
+                  <Link href="/register" className="block px-3 py-2 text-primary font-medium">
+                    Get Started
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

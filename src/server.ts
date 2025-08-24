@@ -90,10 +90,15 @@ const registerPlugins = async () => {
     // 4. Rate limiting
     await fastify.register(rateLimitPlugin);
 
-    // 5. Authentication
+    // 5. Authentication (register JWT plugin)
+    await fastify.register(import('@fastify/jwt'), {
+      secret: process.env.JWT_SECRET || 'your-secret-key'
+    });
+    
+    // 6. Custom auth plugin
     await fastify.register(authPlugin);
 
-    // 6. Error handling (register last)
+    // 7. Error handling (register last)
     await fastify.register(errorHandlerPlugin);
 
     fastify.log.info("All plugins registered successfully");

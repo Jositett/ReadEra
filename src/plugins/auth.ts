@@ -119,19 +119,7 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
     }
   });
 
-  // Add JWT signing utility
-  fastify.decorate("jwt", {
-    sign: (payload: {
-      id: string;
-      email: string;
-      role?: string;
-      [key: string]: any;
-    }): string => {
-      return jwt.sign(payload, jwtSecret, {
-        expiresIn: jwtExpiresIn,
-      } as jwt.SignOptions);
-    },
-  });
+  // JWT is now available via @fastify/jwt plugin
 
   fastify.log.info("JWT authentication plugin registered successfully");
 }

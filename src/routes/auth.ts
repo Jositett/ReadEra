@@ -94,9 +94,21 @@ export async function authRoutes(fastify: FastifyInstance) {
           password: string;
           confirmPassword: string;
         };
+        // Log the incoming request body for debugging
+        fastify.log.info({
+          msg: "Registration attempt",
+          body: { ...body, password: "[REDACTED]", confirmPassword: "[REDACTED]" },
+          timestamp: new Date().toISOString(),
+        });
+
         const validation = registerSchema.safeParse(body);
 
         if (!validation.success) {
+          fastify.log.error({
+            msg: "Registration validation failed",
+            errors: validation.error.errors,
+            timestamp: new Date().toISOString(),
+          });
           return reply
             .code(400)
             .send(
@@ -132,6 +144,11 @@ export async function authRoutes(fastify: FastifyInstance) {
         // Validate password strength
         const passwordValidation = validatePasswordStrength(password);
         if (!passwordValidation.isValid) {
+          fastify.log.error({
+            msg: "Password strength validation failed",
+            errors: passwordValidation.errors,
+            timestamp: new Date().toISOString(),
+          });
           return reply
             .code(400)
             .send(validationErrorResponse(passwordValidation.errors));

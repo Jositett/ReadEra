@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { apiClient } from '@/lib/api';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -11,6 +12,8 @@ export default function LoginPage() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+  const { login } = useAuth();
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,9 +21,8 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const response = await apiClient.login(formData);
-      apiClient.setToken(response.tokens.accessToken);
-      window.location.href = '/dashboard';
+      await login(formData.email, formData.password);
+      router.push('/');
     } catch (err) {
       setError('Invalid email or password');
     } finally {
