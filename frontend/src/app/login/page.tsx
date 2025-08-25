@@ -22,9 +22,9 @@ export default function LoginPage() {
 
     try {
       await login(formData.email, formData.password);
-      router.push('/');
-    } catch (err) {
-      setError('Invalid email or password');
+      window.location.href = '/dashboard';
+    } catch (err: any) {
+      setError(err.message || 'Invalid email or password');
     } finally {
       setIsLoading(false);
     }

@@ -62,9 +62,13 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         const highlight = await fastify.prisma.highlight.create({
           data: {
-            userId: request.user!.id,
+            userId: request.user.id,
             contentId,
             text,
             color,
@@ -92,7 +96,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           msg: "Highlight created",
           highlightId: highlight.id,
           contentId,
-          userId: request.user!.id,
+          userId: request.user.id,
           timestamp: new Date().toISOString(),
         });
 
@@ -100,12 +104,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           .code(201)
           .send(successResponse(highlight, "Highlight created successfully"));
       } catch (error: any) {
-        fastify.log.error({
-          msg: "Create highlight error",
-          error: error.message,
-          userId: request.user?.id,
-          timestamp: new Date().toISOString(),
-        });
+        fastify.log.error("Create highlight error", error.message);
 
         return reply
           .code(500)
@@ -138,7 +137,11 @@ export async function highlightRoutes(fastify: FastifyInstance) {
         const { contentId, page = 1, limit = 10, color } = validation.data;
         const skip = (page - 1) * limit;
 
-        const where: any = { userId: request.user!.id };
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
+        const where: any = { userId: request.user.id };
         if (contentId) where.contentId = contentId;
         if (color) where.color = color;
 
@@ -187,12 +190,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           ),
         );
       } catch (error: any) {
-        fastify.log.error({
-          msg: "Get highlights error",
-          error: error.message,
-          userId: request.user?.id,
-          timestamp: new Date().toISOString(),
-        });
+        fastify.log.error("Get highlights error", error.message);
 
         return reply
           .code(500)
@@ -233,8 +231,12 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Highlight not found"));
         }
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         // Check ownership
-        if (highlight.userId !== request.user!.id) {
+        if (highlight.userId !== request.user.id) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to view this highlight"));
@@ -244,13 +246,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           successResponse(highlight, "Highlight retrieved successfully"),
         );
       } catch (error: any) {
-        fastify.log.error({
-          msg: "Get highlight error",
-          error: error.message,
-          highlightId: request.params,
-          userId: request.user?.id,
-          timestamp: new Date().toISOString(),
-        });
+        fastify.log.error("Get highlight error", error.message);
 
         return reply
           .code(500)
@@ -281,6 +277,10 @@ export async function highlightRoutes(fastify: FastifyInstance) {
             );
         }
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         // Check if highlight exists and user owns it
         const existingHighlight = await fastify.prisma.highlight.findUnique({
           where: { id: highlightId },
@@ -291,7 +291,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Highlight not found"));
         }
 
-        if (existingHighlight.userId !== request.user!.id) {
+        if (existingHighlight.userId !== request.user.id) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to update this highlight"));
@@ -351,6 +351,10 @@ export async function highlightRoutes(fastify: FastifyInstance) {
       try {
         const { highlightId } = request.params as { highlightId: string };
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         // Check if highlight exists and user owns it
         const existingHighlight = await fastify.prisma.highlight.findUnique({
           where: { id: highlightId },
@@ -361,7 +365,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Highlight not found"));
         }
 
-        if (existingHighlight.userId !== request.user!.id) {
+        if (existingHighlight.userId !== request.user.id) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to delete this highlight"));
@@ -375,7 +379,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           msg: "Highlight deleted",
           highlightId,
           text: existingHighlight.text.substring(0, 50),
-          userId: request.user!.id,
+          userId: request.user.id,
           timestamp: new Date().toISOString(),
         });
 
@@ -383,13 +387,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           successResponse(null, "Highlight deleted successfully"),
         );
       } catch (error: any) {
-        fastify.log.error({
-          msg: "Delete highlight error",
-          error: error.message,
-          highlightId: request.params,
-          userId: request.user?.id,
-          timestamp: new Date().toISOString(),
-        });
+        fastify.log.error("Delete highlight error", error.message);
 
         return reply
           .code(500)

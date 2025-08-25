@@ -37,9 +37,9 @@ export default function RegisterPage() {
         confirmPassword: formData.confirmPassword,
       });
       
-      apiClient.setToken(response.data.accessToken);
-      setUser(response.data.user);
-      router.push('/');
+      apiClient.setToken(response.accessToken);
+      setUser(response.user);
+      router.push('/dashboard');
     } catch (err: any) {
       console.error('Registration error:', err);
       setError(err.message || 'Registration failed. Please try again.');

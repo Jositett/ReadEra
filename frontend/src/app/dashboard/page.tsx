@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Header from '@/components/Header';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
 
 interface UserStats {
@@ -12,14 +13,34 @@ interface UserStats {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const { user, isLoading: authLoading } = useAuth();
   const [stats, setStats] = useState<UserStats | null>(null);
   const [recentContent, setRecentContent] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!authLoading && !user) {
+      router.push('/login');
+      return;
+    }
+  }, [user, authLoading, router]);
+
+  useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        // Mock data for now - replace with actual API calls
+        const contentResponse = await apiClient.get('/api/content?limit=5').catch(() => ({ content: [] }));
+        setRecentContent(contentResponse.content || []);
+        
+        // Use mock stats for now
+        setStats({
+          totalReadingTime: 1200,
+          completedContent: 5,
+          totalHighlights: 23,
+          contentCreated: 2,
+        });
+      } catch (error) {
+        console.error('Failed to load dashboard data:', error);
         setStats({
           totalReadingTime: 1200,
           completedContent: 5,
@@ -27,8 +48,6 @@ export default function DashboardPage() {
           contentCreated: 2,
         });
         setRecentContent([]);
-      } catch (error) {
-        console.error('Failed to load dashboard data:', error);
       } finally {
         setLoading(false);
       }
@@ -39,22 +58,17 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <>
-        <Header />
-        <div className="min-h-screen bg-background flex items-center justify-center">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-            <p className="mt-4 text-muted-foreground">Loading your dashboard...</p>
-          </div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-4 text-muted-foreground">Loading your dashboard...</p>
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
-      <Header />
-      <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Welcome back!</h1>
@@ -125,23 +139,32 @@ export default function DashboardPage() {
             <div className="bg-secondary rounded-lg p-6 border border-border">
               <h2 className="text-xl font-semibold text-foreground mb-4">Quick Actions</h2>
               <div className="space-y-3">
-                <button className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center">
+                <button 
+                  onClick={() => router.push('/upload')}
+                  className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center"
+                >
                   <svg className="w-5 h-5 text-primary mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
                   <span className="text-foreground">Upload new content</span>
                 </button>
-                <button className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center">
+                <button 
+                  onClick={() => router.push('/library')}
+                  className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center"
+                >
                   <svg className="w-5 h-5 text-primary mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                   <span className="text-foreground">Browse library</span>
                 </button>
-                <button className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center">
+                <button 
+                  onClick={() => router.push('/highlights')}
+                  className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center"
+                >
                   <svg className="w-5 h-5 text-primary mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                   </svg>
-                  <span className="text-foreground">View progress</span>
+                  <span className="text-foreground">View highlights</span>
                 </button>
               </div>
             </div>
@@ -158,7 +181,6 @@ export default function DashboardPage() {
             </div>
           </div>
         </div>
-      </div>
-    </>
+    </div>
   );
 }

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ThemeToggle } from './ThemeToggle';
+import UserDropdown from './UserDropdown';
 import { useAuth } from '../lib/auth';
 
 export default function Header() {
@@ -34,15 +35,7 @@ export default function Header() {
           <div className="hidden md:flex items-center space-x-4">
             <ThemeToggle />
             {user ? (
-              <>
-                <span className="text-muted-foreground">Welcome, {user.username}</span>
-                <button
-                  onClick={logout}
-                  className="text-muted-foreground hover:text-primary transition-colors"
-                >
-                  Sign Out
-                </button>
-              </>
+              <UserDropdown />
             ) : (
               <>
                 <Link
@@ -88,7 +81,12 @@ export default function Header() {
               </Link>
               {user ? (
                 <>
-                  <span className="block px-3 py-2 text-muted-foreground">Welcome, {user.username}</span>
+                  <Link href="/dashboard" className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
+                    Dashboard
+                  </Link>
+                  <Link href="/profile" className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors">
+                    Profile
+                  </Link>
                   <button
                     onClick={logout}
                     className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors w-full text-left"

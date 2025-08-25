@@ -25,6 +25,12 @@ export class ApiClient {
     }
   }
 
+  refreshToken() {
+    if (typeof window !== 'undefined') {
+      this.token = localStorage.getItem('accessToken');
+    }
+  }
+
   private async request(endpoint: string, options: RequestInit = {}) {
     const url = `${this.baseURL}${endpoint}`;
     const headers = {
@@ -61,17 +67,19 @@ export class ApiClient {
 
   // Auth endpoints
   async register(data: { email: string; username: string; password: string; confirmPassword: string }) {
-    return this.request('/auth/register', {
+    const response = await this.request('/auth/register', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return response.data;
   }
 
   async login(data: { email: string; password: string }) {
-    return this.request('/auth/login', {
+    const response = await this.request('/auth/login', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return response.data;
   }
 
   // Content endpoints
@@ -81,6 +89,29 @@ export class ApiClient {
 
   async getContentBySlug(slug: string) {
     return this.request(`/api/content/${slug}`);
+  }
+
+  // Generic HTTP methods
+  async get(endpoint: string) {
+    return this.request(endpoint, { method: 'GET' });
+  }
+
+  async post(endpoint: string, data?: any) {
+    return this.request(endpoint, {
+      method: 'POST',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
+  async put(endpoint: string, data?: any) {
+    return this.request(endpoint, {
+      method: 'PUT',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
+  async delete(endpoint: string) {
+    return this.request(endpoint, { method: 'DELETE' });
   }
 
   // Health check

@@ -30,49 +30,53 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUserState] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('accessToken');
-    const userData = localStorage.getItem('user');
-    
-    if (token && userData) {
-      try {
-        const parsedUser = JSON.parse(userData);
-        apiClient.setToken(token);
-        setUser(parsedUser);
-      } catch (error) {
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('user');
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('accessToken');
+      const userData = localStorage.getItem('user');
+      
+      if (token && userData) {
+        try {
+          const parsedUser = JSON.parse(userData);
+          apiClient.setToken(token);
+          setUserState(parsedUser);
+        } catch (error) {
+          localStorage.clear();
+          apiClient.clearToken();
+        }
       }
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, []);
 
   const login = async (email: string, password: string) => {
     const response = await apiClient.login({ email, password });
-    const { user: userData, accessToken } = response.data;
+    const { user: userData, accessToken } = response;
     
-    apiClient.setToken(accessToken);
+    localStorage.setItem('accessToken', accessToken);
     localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
+    apiClient.setToken(accessToken);
+    setUserState(userData);
   };
 
   const logout = () => {
+    localStorage.clear();
     apiClient.clearToken();
-    localStorage.removeItem('user');
-    setUser(null);
+    setUserState(null);
+    window.location.href = '/';
   };
 
-  const handleSetUser = (userData: User) => {
+  const setUser = (userData: User) => {
     localStorage.setItem('user', JSON.stringify(userData));
-    setUser(userData);
+    setUserState(userData);
   };
 
   return React.createElement(
     AuthContext.Provider,
-    { value: { user, isLoading, login, logout, setUser: handleSetUser } },
+    { value: { user, isLoading, login, logout, setUser } },
     children
   );
 }

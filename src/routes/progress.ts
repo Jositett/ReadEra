@@ -54,11 +54,15 @@ export async function progressRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         // Upsert reading progress
         const readingProgress = await fastify.prisma.readingProgress.upsert({
           where: {
             userId_contentId: {
-              userId: request.user!.id,
+              userId: request.user.id,
               contentId,
             },
           },
@@ -68,7 +72,7 @@ export async function progressRoutes(fastify: FastifyInstance) {
             timeSpent: timeSpent ? { increment: timeSpent } : undefined,
           },
           create: {
-            userId: request.user!.id,
+            userId: request.user.id,
             contentId,
             progress,
             position,
@@ -93,7 +97,7 @@ export async function progressRoutes(fastify: FastifyInstance) {
         fastify.log.info({
           msg: "Reading progress updated",
           contentId,
-          userId: request.user!.id,
+          userId: request.user.id,
           progress,
           timestamp: new Date().toISOString(),
         });
@@ -123,10 +127,14 @@ export async function progressRoutes(fastify: FastifyInstance) {
       try {
         const { contentId } = request.params as { contentId: string };
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         const progress = await fastify.prisma.readingProgress.findUnique({
           where: {
             userId_contentId: {
-              userId: request.user!.id,
+              userId: request.user.id,
               contentId,
             },
           },
@@ -194,9 +202,13 @@ export async function progressRoutes(fastify: FastifyInstance) {
         const { page = 1, limit = 10 } = validation.data;
         const skip = (page - 1) * limit;
 
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
         const [progressList, total] = await Promise.all([
           fastify.prisma.readingProgress.findMany({
-            where: { userId: request.user!.id },
+            where: { userId: request.user.id },
             select: {
               id: true,
               progress: true,
@@ -225,7 +237,7 @@ export async function progressRoutes(fastify: FastifyInstance) {
             orderBy: { updatedAt: "desc" },
           }),
           fastify.prisma.readingProgress.count({
-            where: { userId: request.user!.id },
+            where: { userId: request.user.id },
           }),
         ]);
 
@@ -296,7 +308,7 @@ export async function progressRoutes(fastify: FastifyInstance) {
         fastify.log.info({
           msg: "Reading progress deleted",
           contentId,
-          userId: request.user!.id,
+          userId: request.user.id,
           timestamp: new Date().toISOString(),
         });
 
