@@ -8,6 +8,7 @@ import { helmetPlugin } from "./plugins/helmet";
 import { rateLimitPlugin } from "./plugins/rateLimit";
 import { authPlugin } from "./plugins/auth";
 import { errorHandlerPlugin } from "./plugins/errorHandler";
+import websocketPlugin from "./plugins/websocket"; // Enable WebSocket
 
 // Import routes
 import { authRoutes } from "./routes/auth";
@@ -100,6 +101,9 @@ const registerPlugins = async () => {
 
     // 7. Error handling (register last)
     await fastify.register(errorHandlerPlugin);
+
+    // 8. WebSocket (real-time)
+    await fastify.register(websocketPlugin);
 
     fastify.log.info("All plugins registered successfully");
   } catch (error) {
@@ -210,7 +214,7 @@ const start = async () => {
     fastify.log.info(`📁 Upload API: Available at /api/upload`);
     fastify.log.info(`🖍️ Highlights API: Available at /api/highlights`);
     fastify.log.info(`🔍 Search API: Available at /api/search`);
-    // fastify.log.info(`🔌 WebSocket: Real-time collaboration enabled`); // Temporarily disabled
+    fastify.log.info(`🔌 WebSocket: Real-time collaboration enabled`);
   } catch (err) {
     fastify.log.error({
       msg: "Failed to start server",

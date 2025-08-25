@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const parsedUser = JSON.parse(userData);
           apiClient.setToken(token);
           setUserState(parsedUser);
-        } catch (error) {
+        } catch {
           localStorage.clear();
           apiClient.clearToken();
         }

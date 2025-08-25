@@ -143,8 +143,8 @@ export default function HighlightsPage() {
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <blockquote className="text-foreground font-medium mb-2">
-                        "{highlight.text}"
+                      <blockquote className="text-foreground font-medium mb-2" aria-label="Highlighted text">
+                        &quot;{highlight.text}&quot;
                       </blockquote>
                       
                       {highlight.note && (

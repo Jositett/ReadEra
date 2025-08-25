@@ -4,8 +4,8 @@ import { useState, useEffect } from 'react';
 import { apiClient } from '@/lib/api';
 
 export default function ApiTestPage() {
-  const [healthStatus, setHealthStatus] = useState<any>(null);
-  const [contentData, setContentData] = useState<any>(null);
+  const [healthStatus, setHealthStatus] = useState<Record<string, unknown> | null>(null);
+  const [contentData, setContentData] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
 
   const testHealthCheck = async () => {
@@ -13,7 +13,7 @@ export default function ApiTestPage() {
     try {
       const result = await apiClient.healthCheck();
       setHealthStatus(result);
-    } catch (error) {
+    } catch {
       setHealthStatus({ error: 'Failed to connect to backend' });
     } finally {
       setLoading(false);
@@ -25,7 +25,7 @@ export default function ApiTestPage() {
     try {
       const result = await apiClient.getContent();
       setContentData(result);
-    } catch (error) {
+    } catch {
       setContentData({ error: 'Failed to fetch content' });
     } finally {
       setLoading(false);

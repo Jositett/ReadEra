@@ -17,15 +17,64 @@ interface Content {
   };
 }
 
+interface SearchHit {
+  id: string;
+  title: string;
+  description?: string;
+  author?: string;
+  contentType?: string;
+  tier?: string;
+}
+
 export default function LibraryPage() {
   const [content, setContent] = useState<Content[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('all');
+  const [tier, setTier] = useState('all');
+  const [author, setAuthor] = useState('');
+  const [debouncedTerm, setDebouncedTerm] = useState('');
 
   useEffect(() => {
-    loadContent();
-  }, []);
+    const id = setTimeout(() => setDebouncedTerm(searchTerm.trim()), 300);
+    return () => clearTimeout(id);
+  }, [searchTerm]);
+
+  useEffect(() => {
+    if (!debouncedTerm) {
+      loadContent();
+      return;
+    }
+    const run = async () => {
+      setLoading(true);
+      try {
+        const res = await apiClient.search({
+          q: debouncedTerm,
+          type: filter !== 'all' ? filter.toUpperCase() : undefined,
+          tier: tier !== 'all' ? tier.toUpperCase() : undefined,
+          author: author || undefined,
+        });
+        const mapped = (res.results || []).map((r: SearchHit) => ({
+          id: r.id,
+          title: r.title,
+          description: r.description || '',
+          contentType: (r.contentType || (filter !== 'all' ? filter : 'article')).toUpperCase(),
+          status: 'PUBLISHED',
+          estimatedTime: 0,
+          viewCount: 0,
+          createdAt: new Date().toISOString(),
+          author: { username: r.author || 'unknown' },
+        }));
+        setContent(mapped);
+      } catch (e) {
+        console.error('Search failed:', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    run();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedTerm, filter, tier, author]);
 
   const loadContent = async () => {
     try {
@@ -39,11 +88,7 @@ export default function LibraryPage() {
     }
   };
 
-  const filteredContent = content.filter(item => {
-    const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesFilter = filter === 'all' || item.contentType.toLowerCase() === filter;
-    return matchesSearch && matchesFilter;
-  });
+  const filteredContent = content;
 
   return (
     <div className="min-h-screen bg-background">
@@ -53,7 +98,7 @@ export default function LibraryPage() {
             <p className="text-muted-foreground mt-2">Discover and manage your reading content</p>
           </div>
 
-          <div className="mb-6 flex flex-col sm:flex-row gap-4">
+          <div className="mb-6 grid grid-cols-1 sm:grid-cols-4 gap-4 items-start">
             <div className="flex-1">
               <input
                 type="text"
@@ -63,16 +108,45 @@ export default function LibraryPage() {
                 className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
-            <select
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              className="px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="all">All Types</option>
-              <option value="book">Books</option>
-              <option value="article">Articles</option>
-              <option value="newsletter">Newsletters</option>
-            </select>
+            <div>
+              <label htmlFor="typeFilter" className="sr-only">Filter by type</label>
+              <select
+                id="typeFilter"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                title="Filter by content type"
+              >
+                <option value="all">All Types</option>
+                <option value="book">Books</option>
+                <option value="article">Articles</option>
+                <option value="newsletter">Newsletters</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tierFilter" className="sr-only">Filter by tier</label>
+              <select
+                id="tierFilter"
+                value={tier}
+                onChange={(e) => setTier(e.target.value)}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                title="Filter by subscription tier"
+              >
+                <option value="all">All Tiers</option>
+                <option value="free">Free</option>
+                <option value="premium">Premium</option>
+                <option value="pro">Pro</option>
+              </select>
+            </div>
+            <div>
+              <input
+                type="text"
+                placeholder="Filter by author username"
+                value={author}
+                onChange={(e) => setAuthor(e.target.value)}
+                className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </div>
           </div>
 
           {loading ? (
@@ -113,7 +187,7 @@ export default function LibraryPage() {
                   
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>by {item.author.username}</span>
-                    <span>{item.viewCount} views</span>
+                    <span className="uppercase">{item.contentType}</span>
                   </div>
                   
                   <div className="mt-4 flex gap-2">

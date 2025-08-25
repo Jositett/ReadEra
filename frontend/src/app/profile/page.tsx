@@ -68,15 +68,18 @@ export default function ProfilePage() {
 
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
+                    <label className="block text-sm font-medium text-foreground mb-2" htmlFor="usernameInput">
                       Username
                     </label>
                     {isEditing ? (
                       <input
+                        id="usernameInput"
                         type="text"
                         value={formData.username}
                         onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                         className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                        placeholder="Enter your username"
+                        title="Enter your username"
                       />
                     ) : (
                       <p className="text-foreground">{user?.username}</p>
@@ -84,15 +87,18 @@ export default function ProfilePage() {
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-foreground mb-2">
+                    <label className="block text-sm font-medium text-foreground mb-2" htmlFor="emailInput">
                       Email
                     </label>
                     {isEditing ? (
                       <input
+                        id="emailInput"
                         type="email"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                        placeholder="Enter your email address"
+                        title="Enter your email address"
                       />
                     ) : (
                       <p className="text-foreground">{user?.email}</p>

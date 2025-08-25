@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { api } from '@/lib/api'
+import { apiClient } from '@/lib/api'
 import { UnifiedReader } from '@/components/Reader/UnifiedReader'
 import { useAuth } from '@/lib/auth'
 
@@ -27,10 +27,10 @@ export default function ReadPage() {
 
     const fetchContent = async () => {
       try {
-        const response = await api.get(`/content/${id}`)
+        const response = await apiClient.get(`/api/content/${id}`)
         setContent(response.data)
-      } catch (err: any) {
-        setError(err.response?.data?.message || 'Failed to load content')
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Failed to load content')
       } finally {
         setLoading(false)
       }

@@ -35,27 +35,23 @@ export default function UploadPage() {
     e.preventDefault();
     if (!file || !title) return;
 
+    // Client-side validations to mirror backend constraints
+    const allowedTypes = ['application/pdf', 'application/epub+zip', 'text/markdown', 'text/plain'];
+    const maxSizeBytes = 50 * 1024 * 1024; // 50MB
+    if (file && (!allowedTypes.includes(file.type) || file.size > maxSizeBytes)) {
+      console.error('Invalid file. Check type/size.');
+      return;
+    }
+
     setUploading(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('title', title);
-      formData.append('description', description);
-      formData.append('contentType', contentType);
-
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'}/api/upload`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('accessToken')}`,
-        },
-        body: formData,
+      await apiClient.uploadContent({
+        file,
+        title,
+        description,
+        contentType,
       });
-
-      if (response.ok) {
-        router.push('/library');
-      } else {
-        throw new Error('Upload failed');
-      }
+      router.push('/library');
     } catch (error) {
       console.error('Upload error:', error);
     } finally {
@@ -73,54 +69,65 @@ export default function UploadPage() {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="fileInput">
               File
             </label>
             <input
+              id="fileInput"
               type="file"
               accept=".pdf,.epub,.md,.txt"
               onChange={handleFileChange}
               className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               required
+              aria-describedby="fileHelp"
+              title="Choose a file to upload"
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <p id="fileHelp" className="text-xs text-muted-foreground mt-1">
               Supported formats: PDF, EPUB, Markdown, Text
             </p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="titleInput">
               Title
             </label>
             <input
+              id="titleInput"
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               required
+              placeholder="Enter a title for your content"
+              title="Enter a title for your content"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="descriptionInput">
               Description
             </label>
             <textarea
+              id="descriptionInput"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
               className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              placeholder="Describe the content (optional)"
+              title="Describe the content (optional)"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-2">
+            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="contentTypeSelect">
               Content Type
             </label>
             <select
+              id="contentTypeSelect"
               value={contentType}
               onChange={(e) => setContentType(e.target.value)}
               className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              title="Select the type of content"
             >
               <option value="ARTICLE">Article</option>
               <option value="BOOK">Book</option>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { api } from '@/lib/api'
+import { apiClient } from '@/lib/api'
 
 export function useReadingProgress(contentId: string) {
   const [progress, setProgress] = useState(0)
@@ -7,7 +7,7 @@ export function useReadingProgress(contentId: string) {
   useEffect(() => {
     const fetchProgress = async () => {
       try {
-        const response = await api.get(`/progress/${contentId}`)
+        const response = await apiClient.get(`/api/progress/${contentId}`)
         setProgress(response.data.progress || 0)
       } catch (error) {
         console.error('Failed to fetch progress:', error)
@@ -21,7 +21,7 @@ export function useReadingProgress(contentId: string) {
     setProgress(newProgress)
     
     try {
-      await api.put(`/progress/${contentId}`, {
+      await apiClient.put(`/api/progress/${contentId}`, {
         progress: newProgress,
         position: window.scrollY.toString()
       })

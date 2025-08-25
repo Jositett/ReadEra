@@ -1,13 +1,14 @@
 'use client'
 
 import { useState } from 'react'
-import { api } from '@/lib/api'
+import { apiClient } from '@/lib/api'
 
 interface HighlightToolProps {
   text: string
   contentId: string
   position: { x: number; y: number }
   onHighlight: () => void
+  onBroadcastHighlight?: (payload: { contentId: string; text: string; color: string; position: { x: number; y: number }; note?: string; highlightId?: string }) => void
 }
 
 const HIGHLIGHT_COLORS = [
@@ -18,7 +19,7 @@ const HIGHLIGHT_COLORS = [
   { name: 'Purple', value: 'purple', class: 'bg-purple-200' }
 ]
 
-export function HighlightTool({ text, contentId, position, onHighlight }: HighlightToolProps) {
+export function HighlightTool({ text, contentId, position, onHighlight, onBroadcastHighlight }: HighlightToolProps) {
   const [selectedColor, setSelectedColor] = useState('yellow')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -26,13 +27,23 @@ export function HighlightTool({ text, contentId, position, onHighlight }: Highli
   const handleSaveHighlight = async () => {
     setSaving(true)
     try {
-      await api.post('/highlights', {
+      const result = await apiClient.post('/api/highlights', {
         contentId,
         text,
         color: selectedColor,
         note: note.trim() || null,
         position: { x: position.x, y: position.y }
       })
+      if (onBroadcastHighlight) {
+        onBroadcastHighlight({
+          contentId,
+          text,
+          color: selectedColor,
+          position: { x: position.x, y: position.y },
+          note: note.trim() || undefined,
+          highlightId: result?.data?.id || result?.id
+        })
+      }
       onHighlight()
     } catch (error) {
       console.error('Failed to save highlight:', error)
@@ -52,7 +63,7 @@ export function HighlightTool({ text, contentId, position, onHighlight }: Highli
       <div className="mb-3">
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Selected text:</p>
         <p className="text-sm bg-gray-100 dark:bg-gray-700 p-2 rounded max-h-20 overflow-y-auto">
-          "{text}"
+          &quot;{text}&quot;
         </p>
       </div>
 

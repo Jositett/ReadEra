@@ -1,12 +1,7 @@
 import { FastifyInstance } from 'fastify';
-// Mock search service for testing without Elasticsearch
-const mockSearchService = {
-  search: async (query: string) => ({
-    hits: [
-      { id: '1', title: `Mock result for: ${query}`, score: 1.0 }
-    ]
-  })
-};
+import { SearchService } from '../services/searchService';
+
+const searchService = new SearchService();
 
 export async function searchRoutes(fastify: FastifyInstance) {
   // Search content
@@ -32,7 +27,22 @@ export async function searchRoutes(fastify: FastifyInstance) {
     };
 
     try {
-      const results = await mockSearchService.search(q);
+      const hits = await searchService.search(q, {
+        contentType: type,
+        tier,
+        author,
+      });
+
+      const results = hits.map((hit: any) => ({
+        id: hit.id,
+        title: hit.title,
+        description: hit.description,
+        author: hit.author,
+        contentType: hit.contentType,
+        tier: hit.tier,
+        highlights: hit.highlights,
+        score: hit.score,
+      }));
 
       return { results };
     } catch (error) {
@@ -46,8 +56,7 @@ export async function searchRoutes(fastify: FastifyInstance) {
     const { contentId } = request.params as { contentId: string };
 
     try {
-      // Mock indexing
-      console.log(`Indexing content: ${contentId}`);
+      await searchService.indexContent(contentId);
       return { message: 'Content indexed successfully' };
     } catch (error) {
       fastify.log.error(error);
@@ -58,8 +67,7 @@ export async function searchRoutes(fastify: FastifyInstance) {
   // Create search index (admin only)
   fastify.post('/index/create', async (request, reply) => {
     try {
-      // Mock index creation
-      console.log('Creating search index');
+      await searchService.createIndex();
       return { message: 'Search index created successfully' };
     } catch (error) {
       fastify.log.error(error);

@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { apiClient } from '@/lib/api';
 
 interface UserStats {
   totalReadingTime: number;
@@ -16,7 +15,6 @@ export default function DashboardPage() {
   const router = useRouter();
   const { user, isLoading: authLoading } = useAuth();
   const [stats, setStats] = useState<UserStats | null>(null);
-  const [recentContent, setRecentContent] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -29,9 +27,6 @@ export default function DashboardPage() {
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        const contentResponse = await apiClient.get('/api/content?limit=5').catch(() => ({ content: [] }));
-        setRecentContent(contentResponse.content || []);
-        
         // Use mock stats for now
         setStats({
           totalReadingTime: 1200,
@@ -47,7 +42,6 @@ export default function DashboardPage() {
           totalHighlights: 23,
           contentCreated: 2,
         });
-        setRecentContent([]);
       } finally {
         setLoading(false);
       }
@@ -72,7 +66,7 @@ export default function DashboardPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Welcome back!</h1>
-            <p className="text-muted-foreground mt-2">Here's your reading progress</p>
+            <p className="text-muted-foreground mt-2">Here&apos;s your reading progress</p>
           </div>
 
           {/* Stats Grid */}
