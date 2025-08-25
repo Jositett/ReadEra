@@ -176,16 +176,21 @@ export async function authRoutes(fastify: FastifyInstance) {
           },
         });
 
-        // Generate tokens
-        const accessToken = fastify.jwt.sign({
+        // Generate tokens using consistent method
+        const tokenPayload = {
           id: user.id,
           email: user.email,
           role: user.role,
-        });
-        const refreshToken = generateRefreshToken({
-          id: user.id,
-          email: user.email,
-          role: user.role,
+        };
+        
+        const accessToken = fastify.jwt.sign(tokenPayload);
+        const refreshToken = generateRefreshToken(tokenPayload);
+        
+        fastify.log.info({
+          msg: "Tokens generated for registration",
+          userId: user.id,
+          accessTokenLength: accessToken.length,
+          timestamp: new Date().toISOString(),
         });
 
         const tokens = {
@@ -277,16 +282,21 @@ export async function authRoutes(fastify: FastifyInstance) {
             .send(errorResponse("Invalid email or password"));
         }
 
-        // Generate tokens
-        const accessToken = fastify.jwt.sign({
+        // Generate tokens using consistent method
+        const tokenPayload = {
           id: user.id,
           email: user.email,
           role: user.role,
-        });
-        const refreshToken = generateRefreshToken({
-          id: user.id,
-          email: user.email,
-          role: user.role,
+        };
+        
+        const accessToken = fastify.jwt.sign(tokenPayload);
+        const refreshToken = generateRefreshToken(tokenPayload);
+        
+        fastify.log.info({
+          msg: "Tokens generated for login",
+          userId: user.id,
+          accessTokenLength: accessToken.length,
+          timestamp: new Date().toISOString(),
         });
 
         const tokens = {

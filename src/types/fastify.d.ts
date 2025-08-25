@@ -1,0 +1,21 @@
+
+// Fastify type declarations
+import { FastifyRequest, FastifyReply } from "fastify";
+
+declare module "fastify" {
+  interface FastifyInstance {
+    prisma: any;
+    authenticate: (
+      request: FastifyRequest,
+      reply: FastifyReply,
+    ) => Promise<void>;
+    authenticateOptional: (
+      request: FastifyRequest,
+    ) => Promise<void>;
+  }
+
+  interface FastifyRequest {
+    user?: {
+      id: string;
+      email: string;
+      role?: string;

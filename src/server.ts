@@ -98,6 +98,8 @@ const registerPlugins = async () => {
     
     // 6. Custom auth plugin
     await fastify.register(authPlugin);
+    
+    fastify.log.info(`JWT Secret configured: ${(process.env.JWT_SECRET || 'your-secret-key').substring(0, 10)}...`);
 
     // 7. Error handling (register last)
     await fastify.register(errorHandlerPlugin);
@@ -106,6 +108,8 @@ const registerPlugins = async () => {
     await fastify.register(websocketPlugin);
 
     fastify.log.info("All plugins registered successfully");
+    fastify.log.info(`Environment JWT_SECRET: ${process.env.JWT_SECRET ? 'Set' : 'Not set'}`);
+    fastify.log.info(`Using JWT Secret: ${(process.env.JWT_SECRET || 'your-secret-key').substring(0, 10)}...`);
   } catch (error) {
     fastify.log.error({
       msg: "Failed to register plugins",
@@ -125,7 +129,7 @@ const registerRoutes = async () => {
     await fastify.register(apiRoutes);
 
     // Authentication routes (no auth required for login/register)
-    await fastify.register(authRoutes, { prefix: "/auth" });
+    await fastify.register(authRoutes, { prefix: "/api/auth" });
 
     // Content management routes (requires auth for create/update/delete)
     await fastify.register(contentRoutes, { prefix: "/api/content" });

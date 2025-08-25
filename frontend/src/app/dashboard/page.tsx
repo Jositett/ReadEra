@@ -3,12 +3,37 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { apiClient } from '@/lib/api';
 
 interface UserStats {
   totalReadingTime: number;
   completedContent: number;
   totalHighlights: number;
   contentCreated: number;
+}
+
+interface DashboardData {
+  overview: {
+    contentCreated: number;
+    contentRead: number;
+    contentCompleted: number;
+    totalReadingTime: number;
+    highlightsCreated: number;
+    completionRate: number;
+  };
+  recentActivity: {
+    content: Array<{
+      id: string;
+      title: string;
+      status: string;
+      createdAt: string;
+      updatedAt: string;
+      _count: {
+        progress: number;
+        highlights: number;
+      };
+    }>;
+  };
 }
 
 export default function DashboardPage() {
@@ -27,28 +52,35 @@ export default function DashboardPage() {
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        // Use mock stats for now
+        // Fetch user statistics from the API
+        const response = await apiClient.get('/api/users/me/stats');
+        const dashboardData: DashboardData = response.data;
+
+        // Transform the data to match the expected UserStats interface
         setStats({
-          totalReadingTime: 1200,
-          completedContent: 5,
-          totalHighlights: 23,
-          contentCreated: 2,
+          totalReadingTime: dashboardData.overview.totalReadingTime,
+          completedContent: dashboardData.overview.contentCompleted,
+          totalHighlights: dashboardData.overview.highlightsCreated,
+          contentCreated: dashboardData.overview.contentCreated,
         });
       } catch (error) {
         console.error('Failed to load dashboard data:', error);
+        // Set default values if API fails
         setStats({
-          totalReadingTime: 1200,
-          completedContent: 5,
-          totalHighlights: 23,
-          contentCreated: 2,
+          totalReadingTime: 0,
+          completedContent: 0,
+          totalHighlights: 0,
+          contentCreated: 0,
         });
       } finally {
         setLoading(false);
       }
     };
 
-    loadDashboardData();
-  }, []);
+    if (user) {
+      loadDashboardData();
+    }
+  }, [user]);
 
   if (loading) {
     return (
@@ -66,7 +98,7 @@ export default function DashboardPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-foreground">Welcome back!</h1>
-            <p className="text-muted-foreground mt-2">Here&apos;s your reading progress</p>
+            <p className="text-muted-foreground mt-2">Here's your reading progress</p>
           </div>
 
           {/* Stats Grid */}
@@ -133,7 +165,7 @@ export default function DashboardPage() {
             <div className="bg-secondary rounded-lg p-6 border border-border">
               <h2 className="text-xl font-semibold text-foreground mb-4">Quick Actions</h2>
               <div className="space-y-3">
-                <button 
+                <button
                   onClick={() => router.push('/upload')}
                   className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center"
                 >
@@ -142,7 +174,7 @@ export default function DashboardPage() {
                   </svg>
                   <span className="text-foreground">Upload new content</span>
                 </button>
-                <button 
+                <button
                   onClick={() => router.push('/library')}
                   className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center"
                 >
@@ -151,7 +183,7 @@ export default function DashboardPage() {
                   </svg>
                   <span className="text-foreground">Browse library</span>
                 </button>
-                <button 
+                <button
                   onClick={() => router.push('/highlights')}
                   className="w-full text-left p-3 rounded-md hover:bg-muted transition-colors flex items-center"
                 >

@@ -196,7 +196,18 @@ export async function userRoutes(fastify: FastifyInstance) {
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const userId = request.user!.id;
+        // Add null check for request.user
+        if (!request.user || !request.user.id) {
+          fastify.log.error({
+            msg: "User not found in request after authentication",
+            user: request.user,
+            url: request.url,
+            timestamp: new Date().toISOString(),
+          });
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
+        const userId = request.user.id;
 
         // Get user's content count
         const contentCount = await fastify.prisma.content.count({

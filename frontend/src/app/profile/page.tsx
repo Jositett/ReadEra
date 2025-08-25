@@ -13,7 +13,18 @@ export default function ProfilePage() {
     username: user?.username || '',
     email: user?.email || '',
   });
+  const [preferences, setPreferences] = useState({
+    theme: 'auto',
+    fontSize: 'medium',
+    lineHeight: '1.6',
+  });
+  const [stats, setStats] = useState({
+    contentRead: 0,
+    totalHighlights: 0,
+    readingTime: 0,
+  });
   const [loading, setLoading] = useState(false);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -22,11 +33,64 @@ export default function ProfilePage() {
     }
   }, [user, authLoading, router]);
 
+  useEffect(() => {
+    if (!user) return;
+
+    const loadUserData = async () => {
+      try {
+        // Load user profile with preferences
+        const profileResponse = await apiClient.get('/api/users/me');
+        const profileData = profileResponse.data;
+
+        // Set form data from profile
+        setFormData({
+          username: profileData.username || '',
+          email: profileData.email || '',
+        });
+
+        // Set preferences from profile
+        if (profileData.preferences) {
+          setPreferences({
+            theme: profileData.preferences.theme || 'auto',
+            fontSize: profileData.preferences.fontSize || 'medium',
+            lineHeight: profileData.preferences.lineHeight || '1.6',
+          });
+        }
+
+        // Load user statistics
+        const statsResponse = await apiClient.get('/api/users/me/stats');
+        const statsData = statsResponse.data;
+
+        setStats({
+          contentRead: statsData.overview.contentRead,
+          totalHighlights: statsData.overview.highlightsCreated,
+          readingTime: Math.floor(statsData.overview.totalReadingTime / 60), // Convert to hours
+        });
+      } catch (error) {
+        console.error('Failed to load user data:', error);
+        // Set default values if API fails
+        setStats({
+          contentRead: 0,
+          totalHighlights: 0,
+          readingTime: 0,
+        });
+      } finally {
+        setStatsLoading(false);
+      }
+    };
+
+    loadUserData();
+  }, [user]);
+
   const handleSave = async () => {
     setLoading(true);
     try {
-      const response = await apiClient.put('/api/users/me', formData);
-      setUser(response.user);
+      const updateData = {
+        ...formData,
+        preferences: preferences,
+      };
+      const response = await apiClient.put('/api/users/me', updateData);
+      setUser(response.data);
       setIsEditing(false);
     } catch (error) {
       console.error('Failed to update profile:', error);
@@ -164,15 +228,21 @@ export default function ProfilePage() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-foreground">Content Read</span>
-                    <span className="text-muted-foreground">5</span>
+                    <span className="text-muted-foreground">
+                       {statsLoading ? '...' : stats.contentRead}
+                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-foreground">Total Highlights</span>
-                    <span className="text-muted-foreground">23</span>
+                    <span className="text-muted-foreground">
+                       {statsLoading ? '...' : stats.totalHighlights}
+                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-foreground">Reading Time</span>
-                    <span className="text-muted-foreground">20h</span>
+                    <span className="text-muted-foreground">
+                       {statsLoading ? '...' : `${stats.readingTime}h`}
+                     </span>
                   </div>
                 </div>
               </div>

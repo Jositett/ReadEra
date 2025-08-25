@@ -1,17 +1,5 @@
+/// <reference path="../types/fastify.d.ts" />
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
-import jwt from "jsonwebtoken";
-
-// Extend FastifyRequest interface to include user
-declare module "fastify" {
-  interface FastifyRequest {
-    user?: {
-      id: string;
-      email: string;
-      role?: string;
-      [key: string]: any;
-    };
-  }
-}
 
 /**
  * JWT Authentication Plugin
@@ -21,18 +9,38 @@ declare module "fastify" {
  * @param options - Plugin options
  */
 export async function authPlugin(fastify: FastifyInstance): Promise<void> {
-  // JWT configuration
-  const jwtSecret = process.env.JWT_SECRET || "your-secret-key";
-  const jwtExpiresIn = process.env.JWT_EXPIRES_IN || "1h";
 
   // Decorate request with user property
+  fastify.log.info("🔧 Registering authenticate decorator...");
   fastify.decorate(
     "authenticate",
     async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       try {
+        fastify.log.info({
+          msg: "🔐 AUTH MIDDLEWARE START",
+          url: request.url,
+          method: request.method,
+          timestamp: new Date().toISOString(),
+        });
+
         const authHeader = request.headers.authorization;
 
+        fastify.log.info({
+          msg: "Auth header check",
+          url: request.url,
+          hasAuthHeader: !!authHeader,
+          authHeaderValue: authHeader ? authHeader.substring(0, 20) + '...' : 'none',
+          authHeaderPrefix: authHeader?.startsWith("Bearer "),
+          timestamp: new Date().toISOString(),
+        });
+
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
+          fastify.log.warn({
+            msg: "Missing or invalid authorization header",
+            url: request.url,
+            authHeader: authHeader ? "present but invalid" : "missing",
+            timestamp: new Date().toISOString(),
+          });
           return reply.code(401).send({
             statusCode: 401,
             error: "Unauthorized",
@@ -43,15 +51,78 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
 
         const token = authHeader.substring(7); // Remove 'Bearer ' prefix
 
-        // Verify JWT token
-        const decoded = jwt.verify(token, jwtSecret) as {
+        if (!token) {
+          fastify.log.warn({
+            msg: "Empty token after Bearer prefix",
+            url: request.url,
+            timestamp: new Date().toISOString(),
+          });
+          return reply.code(401).send({
+            statusCode: 401,
+            error: "Unauthorized",
+            message: "Empty authentication token",
+            timestamp: new Date().toISOString(),
+          });
+        }
+
+        fastify.log.info({
+          msg: "Attempting to verify JWT token",
+          tokenLength: token.length,
+          tokenPrefix: token.substring(0, 20) + '...',
+          url: request.url,
+          timestamp: new Date().toISOString(),
+        });
+
+        // Verify JWT token using custom JWT utility
+        const { verifyToken } = await import("../utils/jwt");
+        const decoded = verifyToken(token) as {
           id: string;
           email: string;
           role?: string;
           [key: string]: any;
         };
+
+        fastify.log.info({
+          msg: "JWT token verified successfully",
+          decodedUserId: decoded.id,
+          decodedEmail: decoded.email,
+          url: request.url,
+          timestamp: new Date().toISOString(),
+        });
+
+        if (!decoded || !decoded.id) {
+          fastify.log.error({
+            msg: "JWT decoded but missing user ID",
+            decoded: decoded,
+            url: request.url,
+            timestamp: new Date().toISOString(),
+          });
+          return reply.code(401).send({
+            statusCode: 401,
+            error: "Unauthorized",
+            message: "Invalid token payload",
+            timestamp: new Date().toISOString(),
+          });
+        }
+
         request.user = decoded;
+
+        fastify.log.info({
+          msg: "User authenticated successfully",
+          userId: request.user.id,
+          userEmail: request.user.email,
+          userRole: request.user.role,
+          url: request.url,
+          timestamp: new Date().toISOString(),
+        });
       } catch (err) {
+        fastify.log.error({
+          msg: "JWT verification failed",
+          error: err instanceof Error ? err.message : String(err),
+          errorName: err instanceof Error ? err.name : 'Unknown',
+          url: request.url,
+          timestamp: new Date().toISOString(),
+        });
         return reply.code(401).send({
           statusCode: 401,
           error: "Unauthorized",
@@ -71,7 +142,8 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
 
         if (authHeader && authHeader.startsWith("Bearer ")) {
           const token = authHeader.substring(7); // Remove 'Bearer ' prefix
-          const decoded = jwt.verify(token, jwtSecret) as {
+          const { verifyToken } = await import("../utils/jwt");
+          const decoded = verifyToken(token) as {
             id: string;
             email: string;
             role?: string;
@@ -87,37 +159,6 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
       }
     },
   );
-
-  // Add user to request after JWT verification
-  fastify.addHook("onRequest", async (request): Promise<void> => {
-    try {
-      const authHeader = request.headers.authorization;
-
-      if (authHeader && authHeader.startsWith("Bearer ")) {
-        const token = authHeader.substring(7); // Remove 'Bearer ' prefix
-        const decoded = jwt.verify(token, jwtSecret) as {
-          id: string;
-          email: string;
-          role?: string;
-          [key: string]: any;
-        };
-        request.user = decoded;
-
-        // User data will be available in request.user
-        fastify.log.info({
-          msg: "User authenticated",
-          userId: request.user?.id,
-          url: request.url,
-          timestamp: new Date().toISOString(),
-        });
-      } else {
-        request.user = undefined;
-      }
-    } catch (err) {
-      // Token is invalid or missing, continue without user
-      request.user = undefined;
-    }
-  });
 
   // JWT is now available via @fastify/jwt plugin
 
