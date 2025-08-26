@@ -1,8 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  outputFileTracingRoot: require('path').join(__dirname, '../'),
   experimental: {
-    turbopack: {
+    turbo: {
       rules: {
         '*.svg': {
           loaders: ['@svgr/webpack'],

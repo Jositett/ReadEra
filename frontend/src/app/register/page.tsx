@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
-import { apiClient } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -15,7 +14,7 @@ export default function RegisterPage() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const { setUser } = useAuth();
+  const { register: registerUser } = useAuth();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -30,15 +29,13 @@ export default function RegisterPage() {
     }
 
     try {
-      const response = await apiClient.register({
+      await registerUser({
         email: formData.email,
         username: formData.username,
         password: formData.password,
         confirmPassword: formData.confirmPassword,
       });
       
-      apiClient.setToken(response.accessToken);
-      setUser(response.user);
       router.push('/dashboard');
     } catch (err: unknown) {
       console.error('Registration error:', err);

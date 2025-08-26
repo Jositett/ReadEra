@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useAuth } from '@/lib/auth';
-import { apiClient } from '@/lib/api';
+import { useAuth } from '@/hooks/useAuth';
+import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
   const [formData, setFormData] = useState({
@@ -12,7 +12,8 @@ export default function LoginPage() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const { setUser } = useAuth();
+  const { login } = useAuth();
+  const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,10 +21,8 @@ export default function LoginPage() {
     setError('');
 
     try {
-      const response = await apiClient.login(formData);
-      apiClient.setToken(response.accessToken);
-      setUser(response.user);
-      window.location.href = '/dashboard';
+      await login(formData.email, formData.password);
+      router.push('/dashboard');
     } catch (err: unknown) {
       console.error('Login error:', err);
       setError(err instanceof Error ? err.message : 'Login failed. Please try again.');

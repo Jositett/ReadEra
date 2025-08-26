@@ -1,49 +1,47 @@
 'use client';
 
-import { useSession, signIn, signOut } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api';
 
-interface UserProfile {
+interface User {
   id: string;
   email: string;
   username: string;
   role: string;
   tier: string;
   avatar?: string;
+  createdAt: string;
 }
 
 export function useAuth() {
-  const { data: session, status } = useSession();
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
-  // Set API client token when session changes
+  // Check if user is authenticated on mount
   useEffect(() => {
-    if (session?.accessToken) {
-      apiClient.setTokens(session.accessToken, session.refreshToken);
-      // Fetch user profile with role information
-      apiClient.getCurrentUser().then(setUserProfile).catch(console.error);
-    } else {
-      apiClient.clearTokens();
-      setUserProfile(null);
-    }
-  }, [session]);
+    const checkAuth = async () => {
+      try {
+        apiClient.refreshTokens();
+        const userData = await apiClient.getCurrentUser();
+        setUser(userData);
+      } catch (error) {
+        apiClient.clearTokens();
+        setUser(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     try {
-      const result = await signIn('credentials', {
-        email,
-        password,
-        redirect: false,
-      });
-
-      if (result?.error) {
-        throw new Error(result.error);
-      }
-
-      return result;
+      const response = await apiClient.login({ email, password });
+      setUser(response.user);
+      return response;
     } catch (error) {
       throw error;
     }
@@ -57,16 +55,7 @@ export function useAuth() {
   }) => {
     try {
       const response = await apiClient.register(data);
-      
-      // After successful registration, sign in the user
-      if (response.accessToken) {
-        await signIn('credentials', {
-          email: data.email,
-          password: data.password,
-          redirect: false,
-        });
-      }
-
+      setUser(response.user);
       return response;
     } catch (error) {
       throw error;
@@ -79,29 +68,19 @@ export function useAuth() {
     } catch (error) {
       console.error('Logout error:', error);
     } finally {
-      await signOut({ redirect: false });
+      setUser(null);
       router.push('/');
     }
   }, [router]);
 
-  const loginWithGoogle = useCallback(async () => {
-    await signIn('google', { callbackUrl: '/' });
-  }, []);
-
-  const loginWithGitHub = useCallback(async () => {
-    await signIn('github', { callbackUrl: '/' });
-  }, []);
-
   return {
-    user: userProfile || session?.user,
-    isLoading: status === 'loading',
-    isAuthenticated: !!session,
+    user,
+    isLoading,
+    isAuthenticated: !!user,
     login,
     register,
     logout,
-    loginWithGoogle,
-    loginWithGitHub,
   };
 }
 
-export type AuthUser = UserProfile;
+export type AuthUser = User;

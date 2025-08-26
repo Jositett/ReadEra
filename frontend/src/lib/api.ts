@@ -77,7 +77,7 @@ export class ApiClient {
   }
 
   private async performTokenRefresh(): Promise<string> {
-    const response = await fetch(`${this.baseURL}/api/auth/refresh`, {
+    const response = await fetch(`${this.baseURL}/auth/refresh`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -168,7 +168,7 @@ export class ApiClient {
   }
 
   async register(data: { email: string; username: string; password: string; confirmPassword: string }) {
-    const response = await this.request('/api/auth/register', {
+    const response = await this.request('/auth/register', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -176,7 +176,7 @@ export class ApiClient {
   }
 
   async login(data: { email: string; password: string }) {
-    const response = await this.request('/api/auth/login', {
+    const response = await this.request('/auth/login', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -190,7 +190,7 @@ export class ApiClient {
 
   async logout() {
     try {
-      await this.request('/api/auth/logout', {
+      await this.request('/auth/logout', {
         method: 'POST',
       });
     } finally {
@@ -203,7 +203,7 @@ export class ApiClient {
       throw new Error('No refresh token available');
     }
     
-    const response = await this.request('/api/auth/refresh', {
+    const response = await this.request('/auth/refresh', {
       method: 'POST',
       body: JSON.stringify({ refreshToken: this.refreshToken }),
     });
@@ -216,12 +216,12 @@ export class ApiClient {
   }
 
   async getCurrentUser() {
-    const response = await this.request('/api/auth/me');
-    return response.data;
+    const response = await this.request('/api/users/me');
+    return response.user;
   }
 
   async oauthLogin(data: { email: string; name?: string; image?: string; provider: string }) {
-    const response = await this.request('/api/auth/oauth', {
+    const response = await this.request('/auth/oauth', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -263,14 +263,21 @@ export class ApiClient {
     return this.request(endpoint, { method: 'DELETE' });
   }
 
-  async uploadContent(params: { file: File; title: string; description?: string; contentType: string }) {
+  async uploadContent(file: File) {
     const formData = new FormData();
-    formData.append('file', params.file);
-    formData.append('title', params.title);
-    if (params.description) formData.append('description', params.description);
-    formData.append('contentType', params.contentType);
+    formData.append('file', file);
 
-    return this.request('/api/upload', {
+    return this.request('/api/upload/content', {
+      method: 'POST',
+      body: formData,
+    });
+  }
+
+  async uploadAvatar(file: File) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    return this.request('/api/upload/avatar', {
       method: 'POST',
       body: formData,
     });
@@ -286,14 +293,14 @@ export class ApiClient {
   }
 
   async updateProfile(data: { username?: string; avatar?: string; preferences?: Record<string, unknown> }) {
-    return this.request('/api/users/profile', {
+    return this.request('/api/users/me', {
       method: 'PUT',
       body: JSON.stringify(data),
     });
   }
 
   async changePassword(data: { currentPassword: string; newPassword: string; confirmPassword: string }) {
-    return this.request('/api/auth/change-password', {
+    return this.request('/auth/change-password', {
       method: 'POST',
       body: JSON.stringify(data),
     });
@@ -305,13 +312,13 @@ export class ApiClient {
 
   async updateReadingProgress(contentId: string, data: { progress: number; position?: string; timeSpent?: number }) {
     return this.request(`/api/progress/${contentId}`, {
-      method: 'PUT',
+      method: 'POST',
       body: JSON.stringify(data),
     });
   }
 
   async getHighlights(contentId: string) {
-    return this.request(`/api/highlights?contentId=${contentId}`);
+    return this.request(`/api/highlights/${contentId}`);
   }
 
   async createHighlight(data: { contentId: string; text: string; color?: string; position: Record<string, unknown>; note?: string }) {
