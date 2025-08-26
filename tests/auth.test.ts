@@ -103,14 +103,19 @@ describe('Authentication Routes', () => {
   });
 
   describe('POST /auth/login', () => {
+    let testUserEmail: string;
+    
     beforeEach(async () => {
-      // Create test user
+      // Create unique test user for login tests
+      const timestamp = Date.now();
+      testUserEmail = `logintest${timestamp}@example.com`;
+      
       await app.inject({
         method: 'POST',
         url: '/auth/register',
         payload: {
-          email: 'test@example.com',
-          username: 'testuser',
+          email: testUserEmail,
+          username: `logintest${timestamp}`,
           password: STRONG_PASSWORD,
           confirmPassword: STRONG_PASSWORD,
         },
@@ -122,14 +127,14 @@ describe('Authentication Routes', () => {
         method: 'POST',
         url: '/auth/login',
         payload: {
-          email: 'test@example.com',
+          email: testUserEmail,
           password: STRONG_PASSWORD,
         },
       });
 
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.body);
-      expect(body.data.user.email).toBe('test@example.com');
+      expect(body.data.user.email).toBe(testUserEmail);
       expect(body.data.accessToken).toBeDefined();
     });
 
@@ -138,7 +143,7 @@ describe('Authentication Routes', () => {
         method: 'POST',
         url: '/auth/login',
         payload: {
-          email: 'test@example.com',
+          email: testUserEmail,
           password: 'wrongpassword',
         },
       });

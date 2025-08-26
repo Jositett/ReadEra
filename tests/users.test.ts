@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { userRoutes } from '../src/routes/users';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma, cleanupDatabase } from './setup';
+import { prisma, cleanupDatabase, createTestUser, createAdminUser } from './setup';
 import { generateToken } from '../src/utils/jwt';
 
 describe('User Routes', () => {
@@ -39,27 +39,13 @@ describe('User Routes', () => {
     // Clean up data
     await cleanupDatabase();
 
-    // Create test user
-    const user = await prisma.user.create({
-      data: {
-        email: 'test@example.com',
-        username: 'testuser',
-        passwordHash: 'hashedpassword',
-        role: 'USER',
-      },
-    });
+    // Create unique test user
+    const user = await createTestUser();
     userId = user.id;
     authToken = generateToken({ id: user.id, email: user.email, username: user.username });
 
-    // Create admin user
-    const admin = await prisma.user.create({
-      data: {
-        email: 'admin@example.com',
-        username: 'admin',
-        passwordHash: 'hashedpassword',
-        role: 'ADMIN',
-      },
-    });
+    // Create unique admin user
+    const admin = await createAdminUser();
     adminId = admin.id;
     adminToken = generateToken({ id: admin.id, email: admin.email, username: admin.username, role: admin.role });
   });
@@ -76,8 +62,9 @@ describe('User Routes', () => {
 
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.body);
-      expect(body.user.email).toBe('test@example.com');
-      expect(body.user.username).toBe('testuser');
+      expect(body.user.id).toBe(userId);
+      expect(body.user.email).toContain('@example.com');
+      expect(body.user.username).toContain('testuser');
       expect(body.user.passwordHash).toBeUndefined(); // Should not expose password
     });
 

@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { contentRoutes } from '../src/routes/content';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma, cleanupDatabase } from './setup';
+import { prisma, cleanupDatabase, createTestUser } from './setup';
 import { generateToken } from '../src/utils/jwt';
 
 describe('Content Routes', () => {
@@ -37,14 +37,8 @@ describe('Content Routes', () => {
     // Clean up data
     await cleanupDatabase();
 
-    // Create test user
-    const user = await prisma.user.create({
-      data: {
-        email: 'test@example.com',
-        username: 'testuser',
-        passwordHash: 'hashedpassword',
-      },
-    });
+    // Create unique test user
+    const user = await createTestUser();
     userId = user.id;
     authToken = generateToken({ id: user.id, email: user.email, username: user.username });
   });
@@ -87,12 +81,13 @@ describe('Content Routes', () => {
 
   describe('GET /api/content', () => {
     beforeEach(async () => {
-      // Create test content
+      // Create test content with unique slugs
+      const timestamp = Date.now();
       await prisma.content.createMany({
         data: [
           {
             title: 'Public Article',
-            slug: 'public-article',
+            slug: `public-article-${timestamp}`,
             content: 'Public content',
             contentType: 'ARTICLE',
             status: 'PUBLISHED',
@@ -101,7 +96,7 @@ describe('Content Routes', () => {
           },
           {
             title: 'Premium Article',
-            slug: 'premium-article',
+            slug: `premium-article-${timestamp}`,
             content: 'Premium content',
             contentType: 'ARTICLE',
             status: 'PUBLISHED',
@@ -136,11 +131,15 @@ describe('Content Routes', () => {
   });
 
   describe('GET /api/content/:slug', () => {
+    let testSlug: string;
+    
     beforeEach(async () => {
+      const timestamp = Date.now();
+      testSlug = `test-article-${timestamp}`;
       await prisma.content.create({
         data: {
           title: 'Test Article',
-          slug: 'test-article',
+          slug: testSlug,
           content: 'Test content',
           contentType: 'ARTICLE',
           status: 'PUBLISHED',
@@ -153,7 +152,7 @@ describe('Content Routes', () => {
     it('should return content by slug', async () => {
       const response = await app.inject({
         method: 'GET',
-        url: '/api/content/test-article',
+        url: `/api/content/${testSlug}`,
       });
 
       expect(response.statusCode).toBe(200);

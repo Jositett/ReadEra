@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { highlightRoutes } from '../src/routes/highlights';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma, cleanupDatabase } from './setup';
+import { prisma, cleanupDatabase, createTestUser } from './setup';
 import { generateToken } from '../src/utils/jwt';
 
 describe('Highlights Routes', () => {
@@ -38,22 +38,17 @@ describe('Highlights Routes', () => {
     // Clean up data
     await cleanupDatabase();
 
-    // Create test user
-    const user = await prisma.user.create({
-      data: {
-        email: 'test@example.com',
-        username: 'testuser',
-        passwordHash: 'hashedpassword',
-      },
-    });
+    // Create unique test user
+    const user = await createTestUser();
     userId = user.id;
     authToken = generateToken({ id: user.id, email: user.email, username: user.username });
 
-    // Create test content
+    // Create test content with unique slug
+    const timestamp = Date.now();
     const content = await prisma.content.create({
       data: {
         title: 'Test Article',
-        slug: 'test-article',
+        slug: `test-article-${timestamp}`,
         content: 'Test content for highlighting',
         contentType: 'ARTICLE',
         status: 'PUBLISHED',
@@ -118,7 +113,8 @@ describe('Highlights Routes', () => {
   });
 
   describe('GET /api/highlights/:contentId', () => {
-    beforeEach(async () => {
+
+    it('should return highlights for content', async () => {
       // Create test highlights
       await prisma.highlight.createMany({
         data: [
@@ -139,9 +135,7 @@ describe('Highlights Routes', () => {
           },
         ],
       });
-    });
 
-    it('should return highlights for content', async () => {
       const response = await app.inject({
         method: 'GET',
         url: `/api/highlights/${contentId}`,
@@ -184,9 +178,8 @@ describe('Highlights Routes', () => {
   });
 
   describe('PUT /api/highlights/:highlightId', () => {
-    let highlightId: string;
 
-    beforeEach(async () => {
+    it('should update highlight successfully', async () => {
       const highlight = await prisma.highlight.create({
         data: {
           userId,
@@ -196,10 +189,8 @@ describe('Highlights Routes', () => {
           position: { start: 0, end: 13 },
         },
       });
-      highlightId = highlight.id;
-    });
+      const highlightId = highlight.id;
 
-    it('should update highlight successfully', async () => {
       const response = await app.inject({
         method: 'PUT',
         url: `/api/highlights/${highlightId}`,
@@ -219,14 +210,19 @@ describe('Highlights Routes', () => {
     });
 
     it('should not allow updating other users highlights', async () => {
-      // Create another user
-      const otherUser = await prisma.user.create({
+      const highlight = await prisma.highlight.create({
         data: {
-          email: 'other@example.com',
-          username: 'otheruser',
-          passwordHash: 'hashedpassword',
+          userId,
+          contentId,
+          text: 'Original text',
+          color: 'yellow',
+          position: { start: 0, end: 13 },
         },
       });
+      const highlightId = highlight.id;
+
+      // Create another unique user
+      const otherUser = await createTestUser('other');
       const otherToken = generateToken({ id: otherUser.id, email: otherUser.email, username: otherUser.username });
 
       const response = await app.inject({
@@ -245,9 +241,8 @@ describe('Highlights Routes', () => {
   });
 
   describe('DELETE /api/highlights/:highlightId', () => {
-    let highlightId: string;
 
-    beforeEach(async () => {
+    it('should delete highlight successfully', async () => {
       const highlight = await prisma.highlight.create({
         data: {
           userId,
@@ -257,10 +252,8 @@ describe('Highlights Routes', () => {
           position: { start: 0, end: 13 },
         },
       });
-      highlightId = highlight.id;
-    });
+      const highlightId = highlight.id;
 
-    it('should delete highlight successfully', async () => {
       const response = await app.inject({
         method: 'DELETE',
         url: `/api/highlights/${highlightId}`,
@@ -272,10 +265,10 @@ describe('Highlights Routes', () => {
       expect(response.statusCode).toBe(200);
 
       // Verify deletion
-      const highlight = await prisma.highlight.findUnique({
+      const deletedHighlight = await prisma.highlight.findUnique({
         where: { id: highlightId },
       });
-      expect(highlight).toBeNull();
+      expect(deletedHighlight).toBeNull();
     });
   });
 });

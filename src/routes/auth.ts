@@ -200,15 +200,14 @@ export async function authRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.code(201).send(
-          successResponse(
-            {
-              user,
-              ...tokens,
-            },
-            "User registered successfully",
-          ),
-        );
+        return reply.code(201).send({
+          success: true,
+          data: {
+            user,
+            ...tokens,
+          },
+          message: "User registered successfully"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Registration error",
@@ -310,15 +309,14 @@ export async function authRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(
-            {
-              user: userWithoutPassword,
-              ...tokens,
-            },
-            "Login successful",
-          ),
-        );
+        return reply.send({
+          success: true,
+          data: {
+            user: userWithoutPassword,
+            ...tokens,
+          },
+          message: "Login successful"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Login error",
@@ -358,14 +356,13 @@ export async function authRoutes(fastify: FastifyInstance) {
         // Generate new access token
         const accessToken = await refreshAccessToken(refreshToken);
 
-        return reply.send(
-          successResponse(
-            {
-              accessToken,
-            },
-            "Token refreshed successfully",
-          ),
-        );
+        return reply.send({
+          success: true,
+          data: {
+            accessToken,
+          },
+          message: "Token refreshed successfully"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Token refresh error",
@@ -393,7 +390,10 @@ export async function authRoutes(fastify: FastifyInstance) {
         });
       }
 
-      return reply.send(successResponse(null, "Logged out successfully"));
+      return reply.send({
+        success: true,
+        message: "Logged out successfully"
+      });
     },
   );
 
@@ -470,9 +470,10 @@ export async function authRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(null, "Password changed successfully"),
-        );
+        return reply.send({
+          success: true,
+          message: "Password changed successfully"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Change password error",
@@ -580,15 +581,14 @@ export async function authRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(
-            {
-              user,
-              ...tokens,
-            },
-            "OAuth login successful",
-          ),
-        );
+        return reply.send({
+          success: true,
+          data: {
+            user,
+            ...tokens,
+          },
+          message: "OAuth login successful"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "OAuth error",
@@ -627,9 +627,13 @@ export async function authRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("User not found"));
         }
 
-        return reply.send(
-          successResponse(user, "Profile retrieved successfully"),
-        );
+        return reply.send({
+          success: true,
+          data: {
+            user
+          },
+          message: "Profile retrieved successfully"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Get profile error",

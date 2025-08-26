@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { progressRoutes } from '../src/routes/progress';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma, cleanupDatabase } from './setup';
+import { prisma, cleanupDatabase, createTestUser } from './setup';
 import { generateToken } from '../src/utils/jwt';
 
 describe('Progress Routes', () => {
@@ -38,22 +38,17 @@ describe('Progress Routes', () => {
     // Clean up data
     await cleanupDatabase();
 
-    // Create test user
-    const user = await prisma.user.create({
-      data: {
-        email: 'test@example.com',
-        username: 'testuser',
-        passwordHash: 'hashedpassword',
-      },
-    });
+    // Create unique test user
+    const user = await createTestUser();
     userId = user.id;
     authToken = generateToken({ id: user.id, email: user.email, username: user.username });
 
-    // Create test content
+    // Create test content with unique slug
+    const timestamp = Date.now();
     const content = await prisma.content.create({
       data: {
         title: 'Test Article',
-        slug: 'test-article',
+        slug: `test-article-${timestamp}`,
         content: 'Test content',
         contentType: 'ARTICLE',
         status: 'PUBLISHED',
@@ -144,10 +139,11 @@ describe('Progress Routes', () => {
 
     it('should return 0 progress for new content', async () => {
       // Create new content without progress
+      const timestamp2 = Date.now() + 1;
       const newContent = await prisma.content.create({
         data: {
           title: 'New Article',
-          slug: 'new-article',
+          slug: `new-article-${timestamp2}`,
           content: 'New content',
           contentType: 'ARTICLE',
           status: 'PUBLISHED',
@@ -172,10 +168,11 @@ describe('Progress Routes', () => {
   describe('GET /api/progress/stats', () => {
     beforeEach(async () => {
       // Create multiple progress records
+      const timestamp3 = Date.now() + 2;
       const content2 = await prisma.content.create({
         data: {
           title: 'Article 2',
-          slug: 'article-2',
+          slug: `article-2-${timestamp3}`,
           content: 'Content 2',
           contentType: 'ARTICLE',
           status: 'PUBLISHED',

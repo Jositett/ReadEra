@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { uploadRoutes } from '../src/routes/upload';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma, cleanupDatabase } from './setup';
+import { prisma, cleanupDatabase, createTestUser } from './setup';
 import { generateToken } from '../src/utils/jwt';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -48,14 +48,8 @@ describe('Upload Routes', () => {
     // Clean up data
     await cleanupDatabase();
 
-    // Create test user
-    const user = await prisma.user.create({
-      data: {
-        email: 'test@example.com',
-        username: 'testuser',
-        passwordHash: 'hashedpassword',
-      },
-    });
+    // Create unique test user
+    const user = await createTestUser();
     userId = user.id;
     authToken = generateToken({ id: user.id, email: user.email, username: user.username });
   });
