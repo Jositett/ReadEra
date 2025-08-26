@@ -13,9 +13,24 @@ describe('Upload Routes', () => {
 
   beforeAll(async () => {
     app = Fastify();
+    
+    // Register JWT plugin first
+    await app.register(import('@fastify/jwt'), {
+      secret: process.env.JWT_SECRET || 'test-secret-key'
+    });
+    
+    // Add Prisma decorator
+    app.decorate('prisma', prisma);
+    
+    // Register multipart support
     await app.register(import('@fastify/multipart'));
+    
+    // Register auth plugin
     await app.register(authPlugin);
+    
+    // Register upload routes
     await app.register(uploadRoutes, { prefix: '/api/upload' });
+    
     await app.ready();
 
     // Ensure uploads directory exists
@@ -50,18 +65,19 @@ describe('Upload Routes', () => {
       // Create a test image buffer
       const testImageBuffer = Buffer.from('fake-image-data');
       
-      const form = new FormData();
-      const blob = new Blob([testImageBuffer], { type: 'image/jpeg' });
-      form.append('avatar', blob, 'test-avatar.jpg');
-
+      // Use multipart form data for file upload
       const response = await app.inject({
         method: 'POST',
         url: '/api/upload/avatar',
         headers: {
           authorization: `Bearer ${authToken}`,
-          ...form.getHeaders?.() || {},
+          'content-type': 'multipart/form-data; boundary=----formdata-test'
         },
-        payload: form,
+        payload: Buffer.concat([
+          Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="avatar"; filename="test-avatar.jpg"\r\nContent-Type: image/jpeg\r\n\r\n'),
+          testImageBuffer,
+          Buffer.from('\r\n------formdata-test--\r\n')
+        ]),
       });
 
       expect(response.statusCode).toBe(200);
@@ -85,18 +101,19 @@ describe('Upload Routes', () => {
       // Create a test file buffer
       const testFileBuffer = Buffer.from('# Test Markdown\n\nThis is test content.');
       
-      const form = new FormData();
-      const blob = new Blob([testFileBuffer], { type: 'text/markdown' });
-      form.append('file', blob, 'test-content.md');
-
+      // Use multipart form data for file upload
       const response = await app.inject({
         method: 'POST',
         url: '/api/upload/content',
         headers: {
           authorization: `Bearer ${authToken}`,
-          ...form.getHeaders?.() || {},
+          'content-type': 'multipart/form-data; boundary=----formdata-test'
         },
-        payload: form,
+        payload: Buffer.concat([
+          Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="test-content.md"\r\nContent-Type: text/markdown\r\n\r\n'),
+          testFileBuffer,
+          Buffer.from('\r\n------formdata-test--\r\n')
+        ]),
       });
 
       expect(response.statusCode).toBe(200);
@@ -109,18 +126,19 @@ describe('Upload Routes', () => {
       // Create an invalid file type
       const testFileBuffer = Buffer.from('invalid content');
       
-      const form = new FormData();
-      const blob = new Blob([testFileBuffer], { type: 'text/plain' });
-      form.append('file', blob, 'test.txt');
-
+      // Use multipart form data for file upload
       const response = await app.inject({
         method: 'POST',
         url: '/api/upload/content',
         headers: {
           authorization: `Bearer ${authToken}`,
-          ...form.getHeaders?.() || {},
+          'content-type': 'multipart/form-data; boundary=----formdata-test'
         },
-        payload: form,
+        payload: Buffer.concat([
+          Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="test.txt"\r\nContent-Type: text/plain\r\n\r\n'),
+          testFileBuffer,
+          Buffer.from('\r\n------formdata-test--\r\n')
+        ]),
       });
 
       expect(response.statusCode).toBe(400);
@@ -132,18 +150,19 @@ describe('Upload Routes', () => {
       // Create a file that's too large (simulate with metadata)
       const testFileBuffer = Buffer.alloc(60 * 1024 * 1024); // 60MB
       
-      const form = new FormData();
-      const blob = new Blob([testFileBuffer], { type: 'application/pdf' });
-      form.append('file', blob, 'large-file.pdf');
-
+      // Use multipart form data for file upload
       const response = await app.inject({
         method: 'POST',
         url: '/api/upload/content',
         headers: {
           authorization: `Bearer ${authToken}`,
-          ...form.getHeaders?.() || {},
+          'content-type': 'multipart/form-data; boundary=----formdata-test'
         },
-        payload: form,
+        payload: Buffer.concat([
+          Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="large-file.pdf"\r\nContent-Type: application/pdf\r\n\r\n'),
+          testFileBuffer,
+          Buffer.from('\r\n------formdata-test--\r\n')
+        ]),
       });
 
       expect(response.statusCode).toBe(400);

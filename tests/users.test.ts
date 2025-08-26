@@ -13,8 +13,21 @@ describe('User Routes', () => {
 
   beforeAll(async () => {
     app = Fastify();
+    
+    // Register JWT plugin first
+    await app.register(import('@fastify/jwt'), {
+      secret: process.env.JWT_SECRET || 'test-secret-key'
+    });
+    
+    // Add Prisma decorator
+    app.decorate('prisma', prisma);
+    
+    // Register auth plugin
     await app.register(authPlugin);
+    
+    // Register user routes
     await app.register(userRoutes, { prefix: '/api/users' });
+    
     await app.ready();
   });
 
@@ -48,7 +61,7 @@ describe('User Routes', () => {
       },
     });
     adminId = admin.id;
-    adminToken = generateToken({ id: admin.id, email: admin.email, username: admin.username });
+    adminToken = generateToken({ id: admin.id, email: admin.email, username: admin.username, role: admin.role });
   });
 
   describe('GET /api/users/me', () => {
@@ -122,7 +135,7 @@ describe('User Routes', () => {
         },
       });
 
-      expect(response.statusCode).toBe(400);
+      expect(response.statusCode).toBe(409);
     });
   });
 
@@ -163,7 +176,7 @@ describe('User Routes', () => {
     it('should return user statistics', async () => {
       const response = await app.inject({
         method: 'GET',
-        url: '/api/users/stats',
+        url: '/api/users/me/stats',
         headers: {
           authorization: `Bearer ${authToken}`,
         },

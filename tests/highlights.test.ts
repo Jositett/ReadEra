@@ -12,8 +12,21 @@ describe('Highlights Routes', () => {
 
   beforeAll(async () => {
     app = Fastify();
+    
+    // Register JWT plugin first
+    await app.register(import('@fastify/jwt'), {
+      secret: process.env.JWT_SECRET || 'test-secret-key'
+    });
+    
+    // Add Prisma decorator
+    app.decorate('prisma', prisma);
+    
+    // Register auth plugin
     await app.register(authPlugin);
+    
+    // Register highlight routes
     await app.register(highlightRoutes, { prefix: '/api/highlights' });
+    
     await app.ready();
   });
 

@@ -91,9 +91,11 @@ export async function userRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("User not found"));
         }
 
-        return reply.send(
-          successResponse(user, "Profile retrieved successfully"),
-        );
+        return reply.send({
+          success: true,
+          user,
+          message: "Profile retrieved successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Get profile error",
@@ -174,9 +176,11 @@ export async function userRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(updatedUser, "Profile updated successfully"),
-        );
+        return reply.send({
+          success: true,
+          user: updatedUser,
+          message: "Profile updated successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Update profile error",
@@ -262,25 +266,25 @@ export async function userRoutes(fastify: FastifyInstance) {
         });
 
         const stats = {
-          overview: {
-            contentCreated: contentCount,
-            contentRead: totalReadContent,
-            contentCompleted: completedContent,
-            totalReadingTime, // in seconds
-            highlightsCreated: highlightsCount,
-            completionRate:
-              totalReadContent > 0
-                ? (completedContent / totalReadContent) * 100
-                : 0,
-          },
+          totalReadingTime, // in seconds
+          completedContent,
+          totalHighlights: highlightsCount,
+          contentCreated: contentCount,
+          contentRead: totalReadContent,
+          completionRate:
+            totalReadContent > 0
+              ? (completedContent / totalReadContent) * 100
+              : 0,
           recentActivity: {
             content: recentContent,
           },
         };
 
-        return reply.send(
-          successResponse(stats, "User statistics retrieved successfully"),
-        );
+        return reply.send({
+          success: true,
+          stats,
+          message: "User statistics retrieved successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Get user stats error",
@@ -451,22 +455,19 @@ export async function userRoutes(fastify: FastifyInstance) {
 
         const totalPages = Math.ceil(total / limit);
 
-        return reply.send(
-          successResponse(
-            {
-              users,
-              pagination: {
-                page,
-                limit,
-                total,
-                totalPages,
-                hasNext: page < totalPages,
-                hasPrev: page > 1,
-              },
-            },
-            "Users retrieved successfully",
-          ),
-        );
+        return reply.send({
+          success: true,
+          users,
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages,
+            hasNext: page < totalPages,
+            hasPrev: page > 1,
+          },
+          message: "Users retrieved successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Get users error",
@@ -527,9 +528,11 @@ export async function userRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(updatedUser, "User updated successfully"),
-        );
+        return reply.send({
+          success: true,
+          user: updatedUser,
+          message: "User updated successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Update user error",
@@ -540,6 +543,73 @@ export async function userRoutes(fastify: FastifyInstance) {
         });
 
         return reply.code(500).send(errorResponse("Failed to update user"));
+      }
+    },
+  );
+
+  // Update user role (admin only)
+  fastify.put(
+    "/:userId/role",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        // Check if user is admin
+        if (request.user!.role !== "ADMIN") {
+          return reply
+            .code(403)
+            .send(errorResponse("Not authorized to update user roles"));
+        }
+
+        const { userId } = request.params as { userId: string };
+        const { role } = request.body as { role: string };
+
+        // Check if user exists
+        const existingUser = await fastify.prisma.user.findUnique({
+          where: { id: userId },
+        });
+
+        if (!existingUser) {
+          return reply.code(404).send(errorResponse("User not found"));
+        }
+
+        const updatedUser = await fastify.prisma.user.update({
+          where: { id: userId },
+          data: { role },
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            role: true,
+            tier: true,
+            avatar: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+
+        fastify.log.info({
+          msg: "User role updated by admin",
+          userId,
+          newRole: role,
+          adminId: request.user!.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.send({
+          success: true,
+          user: updatedUser,
+          message: "User role updated successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Update user role error",
+          error: error.message,
+          userId: request.params,
+          adminId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to update user role"));
       }
     },
   );
