@@ -143,7 +143,7 @@ const registerRoutes = async () => {
     await fastify.register(apiRoutes);
 
     // Authentication routes (no auth required for login/register)
-    await fastify.register(authRoutes, { prefix: "/api/auth" });
+    await fastify.register(authRoutes, { prefix: "/auth" });
 
     // Content management routes (requires auth for create/update/delete)
     await fastify.register(contentRoutes, { prefix: "/api/content" });
