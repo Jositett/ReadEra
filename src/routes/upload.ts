@@ -199,8 +199,12 @@ export async function uploadRoutes(fastify: FastifyInstance) {
         });
 
         return reply
-          .code(201)
-          .send(successResponse({ avatarUrl }, "Avatar uploaded successfully"));
+          .code(200)
+          .send({
+            success: true,
+            avatarUrl,
+            message: "Avatar uploaded successfully"
+          });
       } catch (error: any) {
         fastify.log.error({
           msg: "Avatar upload error",
@@ -210,6 +214,93 @@ export async function uploadRoutes(fastify: FastifyInstance) {
         });
 
         return reply.code(500).send(errorResponse("Failed to upload avatar"));
+      }
+    },
+  );
+
+  // Upload content file (requires authentication)
+  fastify.post(
+    "/content",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const data = await request.file();
+
+        if (!data) {
+          return reply.code(400).send(errorResponse("No file uploaded"));
+        }
+
+        // Validate file type for content
+        const contentTypes = [
+          "application/epub+zip",
+          "application/pdf", 
+          "text/markdown"
+        ];
+        
+        if (!contentTypes.includes(data.mimetype)) {
+          return reply
+            .code(400)
+            .send(errorResponse("Invalid file type. Allowed: EPUB, PDF, Markdown"));
+        }
+
+        // Check file size
+        let fileSize = 0;
+        const timestamp = Date.now();
+        const filename = `content-${timestamp}-${data.filename.replace(/[^a-zA-Z0-9.-]/g, "")}`;
+        const filepath = path.join(UPLOAD_DIR, "content", filename);
+
+        // Ensure content directory exists
+        await mkdir(path.dirname(filepath), { recursive: true });
+
+        // Read file data and check size
+        const chunks: Buffer[] = [];
+        let totalSize = 0;
+        
+        for await (const chunk of data.file) {
+          totalSize += chunk.length;
+          if (totalSize > MAX_FILE_SIZE) {
+            return reply
+              .code(400)
+              .send(errorResponse("File too large (max 50MB)"));
+          }
+          chunks.push(chunk);
+        }
+        
+        const fileBuffer = Buffer.concat(chunks);
+        fileSize = fileBuffer.length;
+        
+        // Write file
+        await import("fs/promises").then((fs) => fs.writeFile(filepath, fileBuffer));
+
+        const fileUrl = `/uploads/content/${filename}`;
+        const jobId = `job_${timestamp}_${request.user!.id}`;
+
+        fastify.log.info({
+          msg: "Content file uploaded successfully",
+          filename,
+          size: fileSize,
+          jobId,
+          userId: request.user!.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(200)
+          .send({
+            success: true,
+            fileUrl,
+            jobId,
+            message: "Content file uploaded successfully"
+          });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Content upload error",
+          error: error.message,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to upload content"));
       }
     },
   );
@@ -327,6 +418,45 @@ export async function uploadRoutes(fastify: FastifyInstance) {
         });
 
         return reply.code(404).send(errorResponse("File not found"));
+      }
+    },
+  );
+
+  // Get job status (requires authentication)
+  fastify.get(
+    "/job/:jobId",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { jobId } = request.params as { jobId: string };
+
+        // For now, return a mock job status
+        // In a real implementation, this would check the actual job queue
+        const jobStatus = {
+          id: jobId,
+          status: "completed",
+          progress: 100,
+          result: {
+            contentId: "mock_content_id",
+            processedAt: new Date().toISOString()
+          }
+        };
+
+        return reply.send({
+          success: true,
+          job: jobStatus,
+          message: "Job status retrieved successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get job status error",
+          error: error.message,
+          jobId: request.params,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to retrieve job status"));
       }
     },
   );
