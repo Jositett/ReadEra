@@ -1,15 +1,30 @@
 import Fastify from 'fastify';
 import { authRoutes } from '../src/routes/auth';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma } from './setup';
+import { prisma, cleanupDatabase } from './setup';
+
+const STRONG_PASSWORD = 'MyStr0ng!Pass';
 
 describe('Authentication Routes', () => {
   let app: any;
 
   beforeAll(async () => {
     app = Fastify();
+    
+    // Register JWT plugin
+    await app.register(import('@fastify/jwt'), {
+      secret: process.env.JWT_SECRET || 'test-secret-key'
+    });
+    
+    // Register Prisma
+    app.decorate('prisma', prisma);
+    
+    // Register auth plugin
     await app.register(authPlugin);
+    
+    // Register auth routes
     await app.register(authRoutes, { prefix: '/auth' });
+    
     await app.ready();
   });
 
@@ -18,8 +33,8 @@ describe('Authentication Routes', () => {
   });
 
   beforeEach(async () => {
-    // Clean up users before each test
-    await prisma.user.deleteMany();
+    // Clean up database before each test
+    await cleanupDatabase();
   });
 
   describe('POST /auth/register', () => {
@@ -30,16 +45,17 @@ describe('Authentication Routes', () => {
         payload: {
           email: 'test@example.com',
           username: 'testuser',
-          password: 'password123',
+          password: STRONG_PASSWORD,
+          confirmPassword: STRONG_PASSWORD,
         },
       });
 
       expect(response.statusCode).toBe(201);
       const body = JSON.parse(response.body);
-      expect(body.user.email).toBe('test@example.com');
-      expect(body.user.username).toBe('testuser');
-      expect(body.tokens.accessToken).toBeDefined();
-      expect(body.tokens.refreshToken).toBeDefined();
+      expect(body.data.user.email).toBe('test@example.com');
+      expect(body.data.user.username).toBe('testuser');
+      expect(body.data.accessToken).toBeDefined();
+      expect(body.data.refreshToken).toBeDefined();
     });
 
     it('should reject duplicate email', async () => {
@@ -50,7 +66,8 @@ describe('Authentication Routes', () => {
         payload: {
           email: 'test@example.com',
           username: 'testuser1',
-          password: 'password123',
+          password: STRONG_PASSWORD,
+          confirmPassword: STRONG_PASSWORD,
         },
       });
 
@@ -61,11 +78,12 @@ describe('Authentication Routes', () => {
         payload: {
           email: 'test@example.com',
           username: 'testuser2',
-          password: 'password123',
+          password: STRONG_PASSWORD,
+          confirmPassword: STRONG_PASSWORD,
         },
       });
 
-      expect(response.statusCode).toBe(400);
+      expect(response.statusCode).toBe(409);
     });
 
     it('should validate required fields', async () => {
@@ -76,6 +94,7 @@ describe('Authentication Routes', () => {
           email: 'invalid-email',
           username: '',
           password: '123',
+          confirmPassword: '123',
         },
       });
 
@@ -92,7 +111,8 @@ describe('Authentication Routes', () => {
         payload: {
           email: 'test@example.com',
           username: 'testuser',
-          password: 'password123',
+          password: STRONG_PASSWORD,
+          confirmPassword: STRONG_PASSWORD,
         },
       });
     });
@@ -103,14 +123,14 @@ describe('Authentication Routes', () => {
         url: '/auth/login',
         payload: {
           email: 'test@example.com',
-          password: 'password123',
+          password: STRONG_PASSWORD,
         },
       });
 
       expect(response.statusCode).toBe(200);
       const body = JSON.parse(response.body);
-      expect(body.user.email).toBe('test@example.com');
-      expect(body.tokens.accessToken).toBeDefined();
+      expect(body.data.user.email).toBe('test@example.com');
+      expect(body.data.accessToken).toBeDefined();
     });
 
     it('should reject invalid credentials', async () => {

@@ -1,8 +1,8 @@
 import Fastify from 'fastify';
 import { highlightRoutes } from '../src/routes/highlights';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma } from './setup';
-import { generateJWT } from '../src/lib/jwt';
+import { prisma, cleanupDatabase } from './setup';
+import { generateToken } from '../src/utils/jwt';
 
 describe('Highlights Routes', () => {
   let app: any;
@@ -23,9 +23,7 @@ describe('Highlights Routes', () => {
 
   beforeEach(async () => {
     // Clean up data
-    await prisma.highlight.deleteMany();
-    await prisma.content.deleteMany();
-    await prisma.user.deleteMany();
+    await cleanupDatabase();
 
     // Create test user
     const user = await prisma.user.create({
@@ -36,7 +34,7 @@ describe('Highlights Routes', () => {
       },
     });
     userId = user.id;
-    authToken = generateJWT({ userId: user.id, username: user.username });
+    authToken = generateToken({ id: user.id, email: user.email, username: user.username });
 
     // Create test content
     const content = await prisma.content.create({
@@ -216,7 +214,7 @@ describe('Highlights Routes', () => {
           passwordHash: 'hashedpassword',
         },
       });
-      const otherToken = generateJWT({ userId: otherUser.id, username: otherUser.username });
+      const otherToken = generateToken({ id: otherUser.id, email: otherUser.email, username: otherUser.username });
 
       const response = await app.inject({
         method: 'PUT',

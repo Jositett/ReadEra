@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ThemeToggle } from './ThemeToggle';
 import UserDropdown from './UserDropdown';
-import { useAuth } from '../lib/auth';
+import { useAuth } from '../hooks/useAuth';
 
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -30,6 +30,11 @@ export default function Header() {
             <Link href="/highlights" className="text-muted-foreground hover:text-primary transition-colors">
               Highlights
             </Link>
+            {user?.role === 'ADMIN' && (
+              <Link href="/admin/dashboard" className="text-muted-foreground hover:text-primary transition-colors">
+                Admin
+              </Link>
+            )}
           </nav>
 
           <div className="hidden md:flex items-center space-x-4">

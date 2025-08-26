@@ -1,5 +1,6 @@
 /// <reference path="../types/fastify.d.ts" />
 import { FastifyInstance, FastifyRequest, FastifyReply } from "fastify";
+import fp from "fastify-plugin";
 
 /**
  * JWT Authentication Plugin
@@ -12,9 +13,8 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
 
   // Decorate request with user property
   fastify.log.info("🔧 Registering authenticate decorator...");
-  fastify.decorate(
-    "authenticate",
-    async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+
+  const authenticateHandler = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
       try {
         fastify.log.info({
           msg: "🔐 AUTH MIDDLEWARE START",
@@ -130,8 +130,9 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
           timestamp: new Date().toISOString(),
         });
       }
-    },
-  );
+    };
+  // Register the authenticate decorator
+  fastify.decorate("authenticate", authenticateHandler);
 
   // Decorate request with optional authentication
   fastify.decorate(
@@ -153,7 +154,7 @@ export async function authPlugin(fastify: FastifyInstance): Promise<void> {
         } else {
           request.user = undefined;
         }
-      } catch (err) {
+      } catch {
         // Don't throw error for optional authentication
         request.user = undefined;
       }
@@ -226,3 +227,6 @@ export function checkOwnershipOrAdmin(resourceUserId: string) {
     });
   };
 }
+
+// Export plugin wrapped with fastify-plugin so decorations are available across encapsulation boundaries
+export default fp(authPlugin, { name: "auth-plugin" });

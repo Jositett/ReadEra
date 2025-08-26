@@ -9,7 +9,6 @@ import { FastifyInstance } from "fastify";
  */
 export async function errorHandlerPlugin(
   fastify: FastifyInstance,
-  _options: any,
 ) {
   // Custom error handler
   fastify.setErrorHandler(async (error, request, reply) => {
@@ -20,7 +19,7 @@ export async function errorHandlerPlugin(
       url: request.url,
       method: request.method,
       ip: request.ip,
-      userId: (request as any).user?.id,
+      userId: (request as { user?: { id: string } }).user?.id,
       userAgent: request.headers["user-agent"],
       timestamp: new Date().toISOString(),
     });
@@ -33,7 +32,7 @@ export async function errorHandlerPlugin(
     if (error.name === "ZodError") {
       statusCode = 400;
       message = "Validation Error";
-      const validationErrors = (error as any).errors?.map((err: any) => ({
+      const validationErrors = (error as { errors?: Array<{ path?: string[]; message: string; code: string }> }).errors?.map((err) => ({
         field: err.path?.join("."),
         message: err.message,
         code: err.code,
@@ -99,7 +98,7 @@ export async function errorHandlerPlugin(
     }
 
     // Generic error response
-    const response: any = {
+    const response: Record<string, unknown> = {
       statusCode,
       error: getErrorType(statusCode),
       message,

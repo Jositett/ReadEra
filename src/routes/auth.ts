@@ -15,18 +15,13 @@ import {
 // Extend FastifyInstance to include prisma and authentication decorators
 declare module "fastify" {
   interface FastifyInstance {
-    prisma: any;
+    prisma: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     authenticate: (
       request: FastifyRequest,
       reply: FastifyReply,
     ) => Promise<void>;
     jwt: {
-      sign: (payload: {
-        id: string;
-        email: string;
-        role?: string;
-        [key: string]: any;
-      }) => string;
+      sign: (payload: Record<string, unknown>) => string;
     };
   }
 
@@ -35,7 +30,7 @@ declare module "fastify" {
       id: string;
       email: string;
       role?: string;
-      [key: string]: any;
+      [key: string]: unknown;
     };
   }
 }
@@ -184,7 +179,12 @@ export async function authRoutes(fastify: FastifyInstance) {
         };
         
         const accessToken = fastify.jwt.sign(tokenPayload);
-        const refreshToken = generateRefreshToken(tokenPayload);
+        const refreshToken = await generateRefreshToken(tokenPayload);
+        
+        const tokens = {
+          accessToken,
+          refreshToken,
+        };
         
         fastify.log.info({
           msg: "Tokens generated for registration",
@@ -192,11 +192,6 @@ export async function authRoutes(fastify: FastifyInstance) {
           accessTokenLength: accessToken.length,
           timestamp: new Date().toISOString(),
         });
-
-        const tokens = {
-          accessToken,
-          refreshToken,
-        };
 
         fastify.log.info({
           msg: "User registered successfully",
@@ -214,10 +209,10 @@ export async function authRoutes(fastify: FastifyInstance) {
             "User registered successfully",
           ),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Registration error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           timestamp: new Date().toISOString(),
         });
 
@@ -290,7 +285,12 @@ export async function authRoutes(fastify: FastifyInstance) {
         };
         
         const accessToken = fastify.jwt.sign(tokenPayload);
-        const refreshToken = generateRefreshToken(tokenPayload);
+        const refreshToken = await generateRefreshToken(tokenPayload);
+        
+        const tokens = {
+          accessToken,
+          refreshToken,
+        };
         
         fastify.log.info({
           msg: "Tokens generated for login",
@@ -299,14 +299,9 @@ export async function authRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        const tokens = {
-          accessToken,
-          refreshToken,
-        };
-
         // Remove password hash from response
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { passwordHash, ...userWithoutPassword } = user;
+        const { passwordHash: _passwordHash, ...userWithoutPassword } = user;
+        void _passwordHash; // Suppress unused warning
 
         fastify.log.info({
           msg: "User logged in successfully",
@@ -324,10 +319,10 @@ export async function authRoutes(fastify: FastifyInstance) {
             "Login successful",
           ),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Login error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           timestamp: new Date().toISOString(),
         });
 
@@ -361,7 +356,7 @@ export async function authRoutes(fastify: FastifyInstance) {
         const { refreshToken } = validation.data;
 
         // Generate new access token
-        const accessToken = refreshAccessToken(refreshToken);
+        const accessToken = await refreshAccessToken(refreshToken);
 
         return reply.send(
           successResponse(
@@ -371,10 +366,10 @@ export async function authRoutes(fastify: FastifyInstance) {
             "Token refreshed successfully",
           ),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Token refresh error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           timestamp: new Date().toISOString(),
         });
 
@@ -478,14 +473,130 @@ export async function authRoutes(fastify: FastifyInstance) {
         return reply.send(
           successResponse(null, "Password changed successfully"),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Change password error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           timestamp: new Date().toISOString(),
         });
 
         return reply.code(500).send(errorResponse("Password change failed"));
+      }
+    },
+  );
+
+  // OAuth callback endpoint for Auth.js integration
+  fastify.post(
+    "/oauth",
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const body = request.body as {
+          email: string;
+          name?: string;
+          image?: string;
+          provider: string;
+        };
+
+        const { email, name, image, provider } = body;
+
+        if (!email) {
+          return reply.code(400).send(errorResponse("Email is required"));
+        }
+
+        // Check if user exists
+        let user = await fastify.prisma.user.findUnique({
+          where: { email: email.toLowerCase() },
+          select: {
+            id: true,
+            email: true,
+            username: true,
+            role: true,
+            tier: true,
+            avatar: true,
+            createdAt: true,
+          },
+        });
+
+        if (!user) {
+          // Create new user from OAuth
+          const username = name || email.split('@')[0];
+          let finalUsername = username;
+          let counter = 1;
+
+          // Ensure unique username
+          while (await fastify.prisma.user.findUnique({ where: { username: finalUsername } })) {
+            finalUsername = `${username}${counter++}`;
+          }
+
+          user = await fastify.prisma.user.create({
+            data: {
+              email: email.toLowerCase(),
+              username: finalUsername,
+              passwordHash: '', // OAuth users don't have passwords
+              role: 'USER',
+              tier: 'FREE',
+              avatar: image,
+            },
+            select: {
+              id: true,
+              email: true,
+              username: true,
+              role: true,
+              tier: true,
+              avatar: true,
+              createdAt: true,
+            },
+          });
+
+          fastify.log.info({
+            msg: "New OAuth user created",
+            userId: user.id,
+            email: user.email,
+            provider,
+            timestamp: new Date().toISOString(),
+          });
+        }
+
+        // Generate tokens
+        const tokenPayload = {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+        };
+
+        const accessToken = fastify.jwt.sign(tokenPayload);
+        const refreshToken = await generateRefreshToken(tokenPayload);
+        
+        const tokens = {
+          accessToken,
+          refreshToken,
+        };
+
+        fastify.log.info({
+          msg: "OAuth login successful",
+          userId: user.id,
+          email: user.email,
+          provider,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.send(
+          successResponse(
+            {
+              user,
+              ...tokens,
+            },
+            "OAuth login successful",
+          ),
+        );
+      } catch (error) {
+        fastify.log.error({
+          msg: "OAuth error",
+          error: error instanceof Error ? error.message : String(error),
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("OAuth login failed"));
       }
     },
   );
@@ -508,6 +619,7 @@ export async function authRoutes(fastify: FastifyInstance) {
             avatar: true,
             preferences: true,
             createdAt: true,
+            updatedAt: true,
           },
         });
 
@@ -518,10 +630,10 @@ export async function authRoutes(fastify: FastifyInstance) {
         return reply.send(
           successResponse(user, "Profile retrieved successfully"),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Get profile error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           timestamp: new Date().toISOString(),
         });
 

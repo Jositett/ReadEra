@@ -37,7 +37,7 @@ async function websocketPlugin(fastify: FastifyInstance) {
       } as SocketData;
 
       next();
-    } catch (error) {
+    } catch {
       next(new Error('Authentication error'));
     }
   });
@@ -88,7 +88,7 @@ async function websocketPlugin(fastify: FastifyInstance) {
       highlightId: string;
       text: string;
       color: string;
-      position: any;
+      position: Record<string, unknown>;
     }) => {
       socket.to(`content-${data.contentId}`).emit('new-highlight', {
         userId,

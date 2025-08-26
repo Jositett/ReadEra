@@ -3,10 +3,9 @@ import { PrismaClient } from "@prisma/client";
 import dotenv from "dotenv";
 
 // Import plugins
-import { corsPlugin } from "./plugins/cors";
 import { helmetPlugin } from "./plugins/helmet";
 import { rateLimitPlugin } from "./plugins/rateLimit";
-import { authPlugin } from "./plugins/auth";
+import authPlugin from "./plugins/auth";
 import { errorHandlerPlugin } from "./plugins/errorHandler";
 import websocketPlugin from "./plugins/websocket"; // Enable WebSocket
 
@@ -20,6 +19,7 @@ import { userRoutes } from "./routes/users";
 import { uploadRoutes } from "./routes/upload";
 import { highlightRoutes } from "./routes/highlights";
 import { searchRoutes } from "./routes/search";
+import { adminRoutes } from "./routes/admin";
 // import websocketPlugin from "./plugins/websocket"; // Temporarily disabled
 
 // Load environment variables
@@ -53,7 +53,7 @@ const fastify = Fastify({
   ignoreTrailingSlash: true,
   caseSensitive: false,
   // Request ID generation for better tracing
-  genReqId: (_req) => {
+  genReqId: () => {
     return `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   },
 });
@@ -98,6 +98,20 @@ const registerPlugins = async () => {
     
     // 6. Custom auth plugin
     await fastify.register(authPlugin);
+
+    // Runtime check: ensure the auth plugin exposed the authenticate decorator
+    try {
+      const authType = typeof (fastify as any).authenticate;
+      if (authType !== 'function') {
+        fastify.log.error({ msg: 'Post-register check: fastify.authenticate is NOT a function', type: authType });
+      } else {
+        fastify.log.info('Post-register check: fastify.authenticate is a function and available to routes');
+      }
+      const optType = typeof (fastify as any).authenticateOptional;
+      fastify.log.info({ msg: 'Post-register check: authenticateOptional type', type: optType });
+    } catch (e) {
+      fastify.log.error({ msg: 'Error during post-register auth checks', error: e instanceof Error ? e.message : String(e) });
+    }
     
     fastify.log.info(`JWT Secret configured: ${(process.env.JWT_SECRET || 'your-secret-key').substring(0, 10)}...`);
 
@@ -148,6 +162,9 @@ const registerRoutes = async () => {
 
     // Search routes (requires auth)
     await fastify.register(searchRoutes, { prefix: "/api/search" });
+
+    // Admin routes (requires admin role)
+    await fastify.register(adminRoutes, { prefix: "/api/admin" });
 
     fastify.log.info("All routes registered successfully");
     fastify.log.info("📝 Users API: Available at /api/users");

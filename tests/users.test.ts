@@ -1,8 +1,8 @@
 import Fastify from 'fastify';
 import { userRoutes } from '../src/routes/users';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma } from './setup';
-import { generateJWT } from '../src/lib/jwt';
+import { prisma, cleanupDatabase } from './setup';
+import { generateToken } from '../src/utils/jwt';
 
 describe('User Routes', () => {
   let app: any;
@@ -24,7 +24,7 @@ describe('User Routes', () => {
 
   beforeEach(async () => {
     // Clean up data
-    await prisma.user.deleteMany();
+    await cleanupDatabase();
 
     // Create test user
     const user = await prisma.user.create({
@@ -36,7 +36,7 @@ describe('User Routes', () => {
       },
     });
     userId = user.id;
-    authToken = generateJWT({ userId: user.id, username: user.username });
+    authToken = generateToken({ id: user.id, email: user.email, username: user.username });
 
     // Create admin user
     const admin = await prisma.user.create({
@@ -48,7 +48,7 @@ describe('User Routes', () => {
       },
     });
     adminId = admin.id;
-    adminToken = generateJWT({ userId: admin.id, username: admin.username });
+    adminToken = generateToken({ id: admin.id, email: admin.email, username: admin.username });
   });
 
   describe('GET /api/users/me', () => {

@@ -10,14 +10,14 @@ const createHighlightSchema = z.object({
   contentId: z.string(),
   text: z.string().min(1).max(1000),
   color: z.string().default("yellow"),
-  position: z.record(z.any()),
+  position: z.record(z.unknown()),
   note: z.string().max(500).optional(),
 });
 
 const updateHighlightSchema = z.object({
   text: z.string().min(1).max(1000).optional(),
   color: z.string().optional(),
-  position: z.record(z.any()).optional(),
+  position: z.record(z.unknown()).optional(),
   note: z.string().max(500).optional(),
 });
 
@@ -35,7 +35,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const body = request.body as any;
+        const body = request.body as Record<string, unknown>;
         const validation = createHighlightSchema.safeParse(body);
 
         if (!validation.success) {
@@ -103,8 +103,8 @@ export async function highlightRoutes(fastify: FastifyInstance) {
         return reply
           .code(201)
           .send(successResponse(highlight, "Highlight created successfully"));
-      } catch (error: any) {
-        fastify.log.error("Create highlight error", error.message);
+      } catch (error) {
+        fastify.log.error({ msg: "Create highlight error", error: error instanceof Error ? error.message : String(error) });
 
         return reply
           .code(500)
@@ -119,7 +119,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const query = request.query as any;
+        const query = request.query as Record<string, unknown>;
         const validation = highlightQuerySchema.safeParse(query);
 
         if (!validation.success) {
@@ -141,7 +141,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           return reply.code(401).send(errorResponse("Authentication required"));
         }
 
-        const where: any = { userId: request.user.id };
+        const where: Record<string, unknown> = { userId: request.user.id };
         if (contentId) where.contentId = contentId;
         if (color) where.color = color;
 
@@ -189,8 +189,8 @@ export async function highlightRoutes(fastify: FastifyInstance) {
             "Highlights retrieved successfully",
           ),
         );
-      } catch (error: any) {
-        fastify.log.error("Get highlights error", error.message);
+      } catch (error) {
+        fastify.log.error({ msg: "Get highlights error", error: error instanceof Error ? error.message : String(error) });
 
         return reply
           .code(500)
@@ -245,8 +245,8 @@ export async function highlightRoutes(fastify: FastifyInstance) {
         return reply.send(
           successResponse(highlight, "Highlight retrieved successfully"),
         );
-      } catch (error: any) {
-        fastify.log.error("Get highlight error", error.message);
+      } catch (error) {
+        fastify.log.error({ msg: "Get highlight error", error: error instanceof Error ? error.message : String(error) });
 
         return reply
           .code(500)
@@ -262,7 +262,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const { highlightId } = request.params as { highlightId: string };
-        const body = request.body as any;
+        const body = request.body as Record<string, unknown>;
         const validation = updateHighlightSchema.safeParse(body);
 
         if (!validation.success) {
@@ -327,10 +327,10 @@ export async function highlightRoutes(fastify: FastifyInstance) {
         return reply.send(
           successResponse(updatedHighlight, "Highlight updated successfully"),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Update highlight error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           highlightId: request.params,
           userId: request.user?.id,
           timestamp: new Date().toISOString(),
@@ -386,8 +386,8 @@ export async function highlightRoutes(fastify: FastifyInstance) {
         return reply.send(
           successResponse(null, "Highlight deleted successfully"),
         );
-      } catch (error: any) {
-        fastify.log.error("Delete highlight error", error.message);
+      } catch (error) {
+        fastify.log.error({ msg: "Delete highlight error", error: error instanceof Error ? error.message : String(error) });
 
         return reply
           .code(500)
@@ -447,10 +447,10 @@ export async function highlightRoutes(fastify: FastifyInstance) {
             "Content highlights retrieved successfully",
           ),
         );
-      } catch (error: any) {
+      } catch (error) {
         fastify.log.error({
           msg: "Get content highlights error",
-          error: error.message,
+          error: error instanceof Error ? error.message : String(error),
           contentId: request.params,
           timestamp: new Date().toISOString(),
         });

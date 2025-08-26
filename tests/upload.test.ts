@@ -1,8 +1,8 @@
 import Fastify from 'fastify';
 import { uploadRoutes } from '../src/routes/upload';
 import { authPlugin } from '../src/plugins/auth';
-import { prisma } from './setup';
-import { generateJWT } from '../src/lib/jwt';
+import { prisma, cleanupDatabase } from './setup';
+import { generateToken } from '../src/utils/jwt';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -31,7 +31,7 @@ describe('Upload Routes', () => {
 
   beforeEach(async () => {
     // Clean up data
-    await prisma.user.deleteMany();
+    await cleanupDatabase();
 
     // Create test user
     const user = await prisma.user.create({
@@ -42,7 +42,7 @@ describe('Upload Routes', () => {
       },
     });
     userId = user.id;
-    authToken = generateJWT({ userId: user.id, username: user.username });
+    authToken = generateToken({ id: user.id, email: user.email, username: user.username });
   });
 
   describe('POST /api/upload/avatar', () => {

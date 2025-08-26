@@ -2,16 +2,38 @@
 
 A modern, scalable reading platform with real-time collaboration and offline support.
 
+## 🚦 **Current Status: 65% Complete**
+- ✅ **Authentication System**: Fully implemented and tested
+- ✅ **Database Layer**: Complete schema with Prisma ORM
+- ✅ **Admin Panel**: Role-based access control implemented
+- 🚧 **API Routes**: Core routes implemented, tests in progress
+- ⏳ **Frontend**: Next.js structure ready, integration pending
+- ⏳ **Mobile App**: React Native structure ready, implementation pending
+
+> See [CURRENT_STATUS.md](CURRENT_STATUS.md) for detailed progress tracking.
+
 ## 🚀 Features
 
-- **Real-time Reading Progress**: Live collaboration and progress tracking
-- **Multi-format Content**: Support for EPUB, PDF, and Markdown
-- **Offline Reading**: Full offline content caching
-- **Advanced Search**: Elasticsearch-powered content search
-- **User Management**: Authentication with JWT and OAuth providers
-- **Subscription System**: Tiered access with Stripe integration
-- **Mobile App**: React Native + Expo for iOS and Android
-- **Performance**: Optimized with Redis caching and database indexing
+### ✅ **Implemented**
+- **JWT Authentication**: Secure login/register with refresh tokens
+- **Role-based Access**: Admin, Editor, Moderator, User roles
+- **Password Security**: Strong validation with bcrypt hashing
+- **Database Layer**: PostgreSQL with Prisma ORM
+- **Admin Panel**: User and content management
+- **API Foundation**: RESTful endpoints with TypeScript
+
+### 🚧 **In Development**
+- **Content Management**: CRUD operations for articles/books
+- **Reading Progress**: Track user reading sessions
+- **Highlights System**: Text highlighting and notes
+- **File Upload**: EPUB, PDF, and Markdown processing
+
+### ⏳ **Planned**
+- **Real-time Features**: WebSocket collaboration
+- **Advanced Search**: Elasticsearch integration
+- **Mobile App**: React Native + Expo
+- **Subscription System**: Tiered access with Stripe
+- **Offline Reading**: PWA with caching
 
 ## 🛠️ Tech Stack
 
@@ -117,12 +139,29 @@ A modern, scalable reading platform with real-time collaboration and offline sup
 
 ### Available Scripts
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
+- `npm run dev` - Start development server (port 4000)
+- `npm run build` - Build TypeScript for production
 - `npm run start` - Start production server
-- `npm test` - Run tests
+- `npm test` - Run test suite (Jest)
+- `npm run test:watch` - Run tests in watch mode
 - `npm run lint` - Run ESLint
 - `npm run typecheck` - Check TypeScript types
+
+### Testing
+
+**Current Test Status:**
+- ✅ Authentication: 5/5 tests passing
+- ✅ Auth Protection: 2/2 tests passing
+- ❌ User Routes: 0/9 tests passing (in progress)
+- ❌ Content Routes: 0/6 tests passing (in progress)
+- ❌ Other Routes: Implementation needed
+
+```bash
+# Run specific test suites
+npm test -- tests/auth.test.ts          # ✅ Passing
+npm test -- tests/auth_protection.test.ts # ✅ Passing
+npm test -- tests/users.test.ts         # ❌ Needs fixes
+```
 
 ### Database Management
 
@@ -147,40 +186,61 @@ Copy `.env.example` to `.env` and configure:
 # Database
 DATABASE_URL=postgresql://username:password@localhost:5432/readera
 
-# Redis
-REDIS_URL=redis://localhost:6379
+# JWT Authentication
+JWT_SECRET=your-super-secret-jwt-key-min-32-chars
+JWT_REFRESH_SECRET=your-refresh-secret-key-min-32-chars
+JWT_EXPIRES_IN=1h
+JWT_REFRESH_EXPIRES_IN=7d
 
-# JWT
-JWT_SECRET=your-super-secret-jwt-key
-JWT_REFRESH_SECRET=your-refresh-secret
+# Password Security
+BCRYPT_SALT_ROUNDS=12
 
-# Frontend
+# Server
+PORT=4000
+NODE_ENV=development
+
+# Frontend (when implemented)
 FRONTEND_URL=http://localhost:3000
 ```
 
-See `.env.example` for all available options.
+### Required Environment Variables
+- `DATABASE_URL`: PostgreSQL connection string
+- `JWT_SECRET`: Minimum 32 characters for security
+- `JWT_REFRESH_SECRET`: Separate secret for refresh tokens
 
 ## 🏗️ Project Structure
 
 ```
 readera/
-├── src/
-│   ├── server.ts              # Main server entry point
-│   ├── plugins/               # Fastify plugins
-│   ├── routes/                # API route handlers
-│   ├── services/              # Business logic services
-│   ├── lib/                   # Utility libraries
-│   ├── types/                 # TypeScript type definitions
-│   └── utils/                 # Helper functions
-├── prisma/
-│   ├── schema.prisma          # Database schema
-│   └── seed.ts               # Database seeding
-├── .github/
-│   └── workflows/            # GitHub Actions CI/CD
-├── docker-compose.yml        # Docker services
-├── Dockerfile               # Application container
-└── package.json            # Dependencies and scripts
+├── src/                      # Backend API (Node.js + TypeScript)
+│   ├── server.ts            # ✅ Main server entry point
+│   ├── plugins/             # ✅ Fastify plugins (auth, cors, etc.)
+│   ├── routes/              # ✅ API route handlers
+│   │   ├── auth.ts         # ✅ Authentication (working)
+│   │   ├── users.ts        # 🚧 User management (partial)
+│   │   ├── content.ts      # 🚧 Content CRUD (partial)
+│   │   ├── highlights.ts   # 🚧 Text highlighting (partial)
+│   │   ├── progress.ts     # ❌ Reading progress (needs fixes)
+│   │   ├── upload.ts       # ❌ File uploads (needs fixes)
+│   │   └── admin.ts        # ✅ Admin panel (implemented)
+│   ├── utils/               # ✅ JWT, password, response helpers
+│   ├── services/            # 🚧 Content processing, search
+│   └── types/               # ✅ TypeScript definitions
+├── tests/                    # Test suite (Jest + TypeScript)
+│   ├── auth.test.ts         # ✅ All tests passing
+│   ├── auth_protection.test.ts # ✅ All tests passing
+│   └── *.test.ts            # 🚧 Other tests need fixes
+├── frontend/                 # ⏳ Next.js app (structure ready)
+├── mobile/                   # ⏳ React Native app (structure ready)
+├── prisma/                   # ✅ Database schema and migrations
+└── docker-compose.yml        # ✅ Development environment
 ```
+
+### Implementation Status Legend
+- ✅ **Complete**: Fully implemented and tested
+- 🚧 **In Progress**: Implemented but needs fixes/testing
+- ❌ **Needs Work**: Requires implementation or major fixes
+- ⏳ **Planned**: Structure exists, implementation pending
 
 ## 🚀 Deployment
 
@@ -212,11 +272,26 @@ readera/
 
 ## 🤝 Contributing
 
+### Development Workflow
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+3. Follow the development standards in [.amazonq/rules/ReadEra.md](.amazonq/rules/ReadEra.md)
+4. Run tests: `npm test`
+5. Commit your changes (`git commit -m 'Add amazing feature'`)
+6. Push to the branch (`git push origin feature/amazing-feature`)
+7. Open a Pull Request
+
+### Current Development Priorities
+1. **Fix API Route Tests**: Get all route tests passing
+2. **Frontend Integration**: Connect Next.js to backend APIs
+3. **File Processing**: Implement EPUB/PDF parsing
+4. **Real-time Features**: WebSocket implementation
+
+### Code Standards
+- **TypeScript**: Strict mode enabled, full type coverage required
+- **Testing**: All new features must include tests
+- **Security**: Follow security best practices (see auth implementation)
+- **Documentation**: Update docs for any API changes
 
 ## 📄 License
 
@@ -229,3 +304,9 @@ For support, email support@readera.com or join our Discord community.
 ---
 
 Built with ❤️ using modern web technologies
+
+## 📋 **Quick Links**
+- [Current Status](CURRENT_STATUS.md) - Detailed progress tracking
+- [Development Guide](.amazonq/rules/ReadEra.md) - Complete development standards
+- [API Documentation](docs/api.md) - API endpoint documentation (coming soon)
+- [Frontend Guide](frontend/README.md) - Frontend development guide (coming soon)

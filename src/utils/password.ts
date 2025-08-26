@@ -27,7 +27,7 @@ export async function verifyPassword(
 ): Promise<boolean> {
   try {
     return await bcrypt.compare(password, hash);
-  } catch (error) {
+  } catch {
     return false;
   }
 }
@@ -158,7 +158,7 @@ export async function needsRehash(hash: string): Promise<boolean> {
     const hashSaltRounds = bcrypt.getRounds(hash);
 
     return hashSaltRounds < currentSaltRounds;
-  } catch (error) {
+  } catch {
     return false;
   }
 }

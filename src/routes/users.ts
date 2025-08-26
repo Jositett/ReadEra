@@ -9,7 +9,7 @@ import {
 // Extend FastifyInstance to include prisma decorator
 declare module "fastify" {
   interface FastifyInstance {
-    prisma: any;
+    prisma: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     authenticate: (
       request: FastifyRequest,
       reply: FastifyReply,
@@ -21,7 +21,7 @@ declare module "fastify" {
       id: string;
       email: string;
       role?: string;
-      [key: string]: any;
+      [key: string]: unknown;
     };
   }
 }

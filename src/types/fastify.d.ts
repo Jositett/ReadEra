@@ -4,11 +4,15 @@ import { FastifyRequest, FastifyReply } from "fastify";
 
 declare module "fastify" {
   interface FastifyInstance {
-    prisma: any;
+    prisma: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     authenticate: (
       request: FastifyRequest,
       reply: FastifyReply,
     ) => Promise<void>;
+     requireRole: (roles: string[]) => (
+       request: FastifyRequest,
+       reply: FastifyReply,
+     ) => Promise<void>;
     authenticateOptional: (
       request: FastifyRequest,
     ) => Promise<void>;
@@ -19,3 +23,7 @@ declare module "fastify" {
       id: string;
       email: string;
       role?: string;
+      [key: string]: unknown;
+    };
+  }
+}

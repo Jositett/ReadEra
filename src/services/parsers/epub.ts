@@ -1,4 +1,4 @@
-import EPub from 'epub';
+import EPub from 'epub2';
 import { promisify } from 'util';
 
 interface EPUBData {

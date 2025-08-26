@@ -8,7 +8,7 @@ import fastifyCors from "@fastify/cors";
  * @param fastify - Fastify instance
  * @param options - Plugin options
  */
-export async function corsPlugin(fastify: FastifyInstance, _options: any) {
+export async function corsPlugin(fastify: FastifyInstance) {
   // Configure CORS with security best practices
   await fastify.register(fastifyCors, {
     origin: (origin, callback) => {

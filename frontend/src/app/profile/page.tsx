@@ -2,16 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/lib/auth';
+import { useSession } from 'next-auth/react';
 import { apiClient } from '@/lib/api';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { user, setUser, isLoading: authLoading } = useAuth();
+  const { data: session, status } = useSession();
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
-    username: user?.username || '',
-    email: user?.email || '',
+    username: '',
+    email: '',
   });
   const [preferences, setPreferences] = useState({
     theme: 'auto',
@@ -27,20 +28,22 @@ export default function ProfilePage() {
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
+    if (status === 'loading') return;
+    if (status === 'unauthenticated') {
+      router.push('/auth/signin');
       return;
     }
-  }, [user, authLoading, router]);
+  }, [status, router]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!session?.user) return;
 
     const loadUserData = async () => {
       try {
         // Load user profile with preferences
-        const profileResponse = await apiClient.get('/api/users/me');
-        const profileData = profileResponse.data;
+        const profileResponse = await apiClient.getCurrentUser();
+        const profileData = profileResponse;
+        setUserProfile(profileData);
 
         // Set form data from profile
         setFormData({
@@ -80,7 +83,7 @@ export default function ProfilePage() {
     };
 
     loadUserData();
-  }, [user]);
+  }, [session]);
 
   const handleSave = async () => {
     setLoading(true);
@@ -89,8 +92,8 @@ export default function ProfilePage() {
         ...formData,
         preferences: preferences,
       };
-      const response = await apiClient.put('/api/users/me', updateData);
-      setUser(response.data);
+      const response = await apiClient.updateProfile(updateData);
+      setUserProfile(response);
       setIsEditing(false);
     } catch (error) {
       console.error('Failed to update profile:', error);
@@ -101,8 +104,8 @@ export default function ProfilePage() {
 
   const handleCancel = () => {
     setFormData({
-      username: user?.username || '',
-      email: user?.email || '',
+      username: userProfile?.username || '',
+      email: userProfile?.email || '',
     });
     setIsEditing(false);
   };
@@ -146,7 +149,7 @@ export default function ProfilePage() {
                         title="Enter your username"
                       />
                     ) : (
-                      <p className="text-foreground">{user?.username}</p>
+                      <p className="text-foreground">{userProfile?.username}</p>
                     )}
                   </div>
 
@@ -165,7 +168,7 @@ export default function ProfilePage() {
                         title="Enter your email address"
                       />
                     ) : (
-                      <p className="text-foreground">{user?.email}</p>
+                      <p className="text-foreground">{userProfile?.email}</p>
                     )}
                   </div>
 
@@ -173,14 +176,14 @@ export default function ProfilePage() {
                     <label className="block text-sm font-medium text-foreground mb-2">
                       Account Type
                     </label>
-                    <p className="text-foreground capitalize">{user?.tier}</p>
+                    <p className="text-foreground capitalize">{userProfile?.tier}</p>
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-foreground mb-2">
                       Role
                     </label>
-                    <p className="text-foreground capitalize">{user?.role}</p>
+                    <p className="text-foreground capitalize">{userProfile?.role}</p>
                   </div>
                 </div>
 
