@@ -3,39 +3,26 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 /**
- * Clean up database in correct order to respect foreign key constraints
+ * Clean up database using raw SQL for better reliability
  */
 export async function cleanupDatabase() {
   try {
-    // Use a transaction to ensure all operations succeed or fail together
-    await prisma.$transaction(async (tx) => {
-      // Delete in correct order to respect foreign key constraints
-      await tx.highlight.deleteMany();
-      await tx.readingProgress.deleteMany();
-      await tx.subscription.deleteMany();
-      await tx.follow.deleteMany();
-      await tx.contentTag.deleteMany();
-      await tx.content.deleteMany();
-      await tx.user.deleteMany();
-    });
+    // Use raw SQL to delete in correct order, handling foreign keys properly
+    await prisma.$executeRaw`DELETE FROM highlights`;
+    await prisma.$executeRaw`DELETE FROM reading_progress`;
+    await prisma.$executeRaw`DELETE FROM subscriptions`;
+    await prisma.$executeRaw`DELETE FROM follows`;
+    await prisma.$executeRaw`DELETE FROM content_tags`;
+    await prisma.$executeRaw`DELETE FROM content`;
+    await prisma.$executeRaw`DELETE FROM users`;
   } catch (error) {
-    // If transaction fails, try individual deletions with error handling
-    const tables = [
-      () => prisma.highlight.deleteMany(),
-      () => prisma.readingProgress.deleteMany(),
-      () => prisma.subscription.deleteMany(),
-      () => prisma.follow.deleteMany(),
-      () => prisma.contentTag.deleteMany(),
-      () => prisma.content.deleteMany(),
-      () => prisma.user.deleteMany(),
-    ];
-    
-    for (const deleteOperation of tables) {
+    // Fallback: try individual table cleanup
+    const tables = ['highlights', 'reading_progress', 'subscriptions', 'follows', 'content_tags', 'content', 'users'];
+    for (const table of tables) {
       try {
-        await deleteOperation();
-      } catch (deleteError) {
-        // Continue with next table even if one fails
-        console.warn('Failed to delete from table:', deleteError);
+        await prisma.$executeRawUnsafe(`DELETE FROM ${table}`);
+      } catch (e) {
+        console.warn(`Failed to clean ${table}:`, e);
       }
     }
   }
@@ -46,10 +33,11 @@ export async function cleanupDatabase() {
  */
 export async function createTestUser(suffix: string = '') {
   const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(7);
   return await prisma.user.create({
     data: {
-      email: `test${suffix}${timestamp}@example.com`,
-      username: `testuser${suffix}${timestamp}`,
+      email: `test${suffix}${timestamp}${random}@example.com`,
+      username: `testuser${suffix}${timestamp}${random}`,
       passwordHash: 'hashedpassword',
       role: 'USER',
     },
@@ -61,10 +49,11 @@ export async function createTestUser(suffix: string = '') {
  */
 export async function createAdminUser(suffix: string = '') {
   const timestamp = Date.now();
+  const random = Math.random().toString(36).substring(7);
   return await prisma.user.create({
     data: {
-      email: `admin${suffix}${timestamp}@example.com`,
-      username: `admin${suffix}${timestamp}`,
+      email: `admin${suffix}${timestamp}${random}@example.com`,
+      username: `admin${suffix}${timestamp}${random}`,
       passwordHash: 'hashedpassword',
       role: 'ADMIN',
     },
