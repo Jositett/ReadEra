@@ -125,7 +125,11 @@ export async function contentRoutes(fastify: FastifyInstance) {
 
         return reply
           .code(201)
-          .send(successResponse(newContent, "Content created successfully"));
+          .send({
+            success: true,
+            content: newContent,
+            message: "Content created successfully"
+          });
       } catch (error: any) {
         fastify.log.error({
           msg: "Create content error",
@@ -227,22 +231,19 @@ export async function contentRoutes(fastify: FastifyInstance) {
 
       const totalPages = Math.ceil(total / limit);
 
-      return reply.send(
-        successResponse(
-          {
-            content,
-            pagination: {
-              page,
-              limit,
-              total,
-              totalPages,
-              hasNext: page < totalPages,
-              hasPrev: page > 1,
-            },
-          },
-          "Content retrieved successfully",
-        ),
-      );
+      return reply.send({
+        success: true,
+        content,
+        pagination: {
+          page,
+          limit,
+          total,
+          totalPages,
+          hasNext: page < totalPages,
+          hasPrev: page > 1,
+        },
+        message: "Content retrieved successfully"
+      });
     } catch (error: any) {
       fastify.log.error({
         msg: "Get content error",
@@ -312,9 +313,11 @@ export async function contentRoutes(fastify: FastifyInstance) {
           data: { viewCount: { increment: 1 } },
         });
 
-        return reply.send(
-          successResponse(content, "Content retrieved successfully"),
-        );
+        return reply.send({
+          success: true,
+          content,
+          message: "Content retrieved successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Get content by slug error",

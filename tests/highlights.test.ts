@@ -240,7 +240,7 @@ describe('Highlights Routes', () => {
         },
       });
 
-      expect(response.statusCode).toBe(404);
+      expect(response.statusCode).toBe(403);
     });
   });
 

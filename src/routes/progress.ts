@@ -21,7 +21,7 @@ const progressQuerySchema = z.object({
 
 export async function progressRoutes(fastify: FastifyInstance) {
   // Update reading progress (requires authentication)
-  fastify.put(
+  fastify.post(
     "/:contentId",
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
@@ -102,9 +102,11 @@ export async function progressRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(readingProgress, "Progress updated successfully"),
-        );
+        return reply.send({
+          success: true,
+          progress: readingProgress,
+          message: "Progress updated successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Update progress error",
@@ -155,13 +157,19 @@ export async function progressRoutes(fastify: FastifyInstance) {
           },
         });
 
-        if (!progress) {
-          return reply.code(404).send(errorResponse("Progress not found"));
-        }
+        // Return default progress if not found
+        const progressData = progress || {
+          progress: 0,
+          position: null,
+          timeSpent: 0,
+          content: null
+        };
 
-        return reply.send(
-          successResponse(progress, "Progress retrieved successfully"),
-        );
+        return reply.send({
+          success: true,
+          progress: progressData,
+          message: "Progress retrieved successfully"
+        });
       } catch (error: any) {
         fastify.log.error({
           msg: "Get progress error",
@@ -174,6 +182,53 @@ export async function progressRoutes(fastify: FastifyInstance) {
         return reply
           .code(500)
           .send(errorResponse("Failed to retrieve progress"));
+      }
+    },
+  );
+
+  // Get reading statistics (requires authentication)
+  fastify.get(
+    "/stats",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
+        }
+
+        const progressList = await fastify.prisma.readingProgress.findMany({
+          where: { userId: request.user.id },
+          select: {
+            progress: true,
+            timeSpent: true,
+          },
+        });
+
+        const totalTimeSpent = progressList.reduce((sum, p) => sum + p.timeSpent, 0);
+        const completedContent = progressList.filter(p => p.progress >= 100).length;
+        const inProgressContent = progressList.filter(p => p.progress > 0 && p.progress < 100).length;
+
+        const stats = {
+          totalTimeSpent,
+          completedContent,
+          inProgressContent,
+          totalContent: progressList.length
+        };
+
+        return reply.send({
+          success: true,
+          stats,
+          message: "Reading statistics retrieved successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get reading stats error",
+          error: error.message,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to retrieve statistics"));
       }
     },
   );

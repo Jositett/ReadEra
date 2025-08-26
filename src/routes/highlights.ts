@@ -102,7 +102,11 @@ export async function highlightRoutes(fastify: FastifyInstance) {
 
         return reply
           .code(201)
-          .send(successResponse(highlight, "Highlight created successfully"));
+          .send({
+            success: true,
+            highlight,
+            message: "Highlight created successfully"
+          });
       } catch (error) {
         fastify.log.error({ msg: "Create highlight error", error: error instanceof Error ? error.message : String(error) });
 
@@ -173,22 +177,19 @@ export async function highlightRoutes(fastify: FastifyInstance) {
 
         const totalPages = Math.ceil(total / limit);
 
-        return reply.send(
-          successResponse(
-            {
-              highlights,
-              pagination: {
-                page,
-                limit,
-                total,
-                totalPages,
-                hasNext: page < totalPages,
-                hasPrev: page > 1,
-              },
-            },
-            "Highlights retrieved successfully",
-          ),
-        );
+        return reply.send({
+          success: true,
+          highlights,
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages,
+            hasNext: page < totalPages,
+            hasPrev: page > 1,
+          },
+          message: "Highlights retrieved successfully"
+        });
       } catch (error) {
         fastify.log.error({ msg: "Get highlights error", error: error instanceof Error ? error.message : String(error) });
 
@@ -199,61 +200,7 @@ export async function highlightRoutes(fastify: FastifyInstance) {
     },
   );
 
-  // Get highlight by ID (requires authentication and ownership)
-  fastify.get(
-    "/:highlightId",
-    { preHandler: fastify.authenticate },
-    async (request: FastifyRequest, reply: FastifyReply) => {
-      try {
-        const { highlightId } = request.params as { highlightId: string };
 
-        const highlight = await fastify.prisma.highlight.findUnique({
-          where: { id: highlightId },
-          select: {
-            id: true,
-            text: true,
-            color: true,
-            position: true,
-            note: true,
-            createdAt: true,
-            userId: true,
-            content: {
-              select: {
-                id: true,
-                title: true,
-                slug: true,
-              },
-            },
-          },
-        });
-
-        if (!highlight) {
-          return reply.code(404).send(errorResponse("Highlight not found"));
-        }
-
-        if (!request.user) {
-          return reply.code(401).send(errorResponse("Authentication required"));
-        }
-
-        // Check ownership
-        if (highlight.userId !== request.user.id) {
-          return reply
-            .code(403)
-            .send(errorResponse("Not authorized to view this highlight"));
-        }
-
-        return reply.send(
-          successResponse(highlight, "Highlight retrieved successfully"),
-        );
-      } catch (error) {
-        fastify.log.error({ msg: "Get highlight error", error: error instanceof Error ? error.message : String(error) });
-
-        return reply
-          .code(500)
-          .send(errorResponse("Failed to retrieve highlight"));
-      }
-    },
-  );
 
   // Update highlight (requires authentication and ownership)
   fastify.put(
@@ -324,9 +271,11 @@ export async function highlightRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply.send(
-          successResponse(updatedHighlight, "Highlight updated successfully"),
-        );
+        return reply.send({
+          success: true,
+          highlight: updatedHighlight,
+          message: "Highlight updated successfully"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Update highlight error",
@@ -396,33 +345,25 @@ export async function highlightRoutes(fastify: FastifyInstance) {
     },
   );
 
-  // Get highlights for specific content (public for content owner/admin)
+
+
+  // Get highlights for specific content (test route)
   fastify.get(
-    "/content/:contentId",
+    "/:contentId",
+    { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const { contentId } = request.params as { contentId: string };
 
-        // Check if content exists
-        const content = await fastify.prisma.content.findUnique({
-          where: { id: contentId },
-          select: { id: true, authorId: true, status: true },
-        });
-
-        if (!content) {
-          return reply.code(404).send(errorResponse("Content not found"));
-        }
-
-        // Only show highlights for published content or if user is the author
-        const isAuthor = request.user?.id === content.authorId;
-        const isAdmin = request.user?.role === "ADMIN";
-
-        if (content.status !== "PUBLISHED" && !isAuthor && !isAdmin) {
-          return reply.code(403).send(errorResponse("Content not accessible"));
+        if (!request.user) {
+          return reply.code(401).send(errorResponse("Authentication required"));
         }
 
         const highlights = await fastify.prisma.highlight.findMany({
-          where: { contentId },
+          where: { 
+            contentId,
+            userId: request.user.id 
+          },
           select: {
             id: true,
             text: true,
@@ -430,23 +371,15 @@ export async function highlightRoutes(fastify: FastifyInstance) {
             position: true,
             note: true,
             createdAt: true,
-            user: {
-              select: {
-                id: true,
-                username: true,
-                avatar: true,
-              },
-            },
           },
           orderBy: { createdAt: "desc" },
         });
 
-        return reply.send(
-          successResponse(
-            highlights,
-            "Content highlights retrieved successfully",
-          ),
-        );
+        return reply.send({
+          success: true,
+          highlights,
+          message: "Content highlights retrieved successfully"
+        });
       } catch (error) {
         fastify.log.error({
           msg: "Get content highlights error",
