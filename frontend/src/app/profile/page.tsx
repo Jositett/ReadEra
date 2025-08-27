@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react';
+import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
 
 export default function ProfilePage() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { user, isLoading } = useAuth();
   const [userProfile, setUserProfile] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
@@ -28,15 +28,15 @@ export default function ProfilePage() {
   const [statsLoading, setStatsLoading] = useState(true);
 
   useEffect(() => {
-    if (status === 'loading') return;
-    if (status === 'unauthenticated') {
-      router.push('/auth/signin');
+    if (isLoading) return;
+    if (!user) {
+      router.push('/login');
       return;
     }
-  }, [status, router]);
+  }, [user, isLoading, router]);
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!user) return;
 
     const loadUserData = async () => {
       try {
@@ -65,9 +65,9 @@ export default function ProfilePage() {
         const statsData = statsResponse.data;
 
         setStats({
-          contentRead: statsData.overview.contentRead,
-          totalHighlights: statsData.overview.highlightsCreated,
-          readingTime: Math.floor(statsData.overview.totalReadingTime / 60), // Convert to hours
+          contentRead: statsData?.overview?.contentRead || 0,
+          totalHighlights: statsData?.overview?.highlightsCreated || 0,
+          readingTime: Math.floor((statsData?.overview?.totalReadingTime || 0) / 60), // Convert to hours
         });
       } catch (error) {
         console.error('Failed to load user data:', error);
@@ -83,7 +83,7 @@ export default function ProfilePage() {
     };
 
     loadUserData();
-  }, [session]);
+  }, [user]);
 
   const handleSave = async () => {
     setLoading(true);

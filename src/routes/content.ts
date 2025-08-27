@@ -255,6 +255,84 @@ export async function contentRoutes(fastify: FastifyInstance) {
     }
   });
 
+  // Get content by ID
+  fastify.get(
+    "/id/:id",
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+
+        const content = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            description: true,
+            content: true,
+            contentType: true,
+            tier: true,
+            status: true,
+            coverImage: true,
+            metadata: true,
+            estimatedTime: true,
+            viewCount: true,
+            createdAt: true,
+            updatedAt: true,
+            author: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+              },
+            },
+            _count: {
+              select: {
+                highlights: true,
+                progress: true,
+              },
+            },
+          },
+        });
+
+        if (!content) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        // Check access permissions
+        const isOwner = request.user?.id === content.author.id;
+        const isAdmin = request.user?.role === "ADMIN";
+
+        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+          return reply.code(403).send(errorResponse("Content not accessible"));
+        }
+
+        // Increment view count
+        await fastify.prisma.content.update({
+          where: { id: content.id },
+          data: { viewCount: { increment: 1 } },
+        });
+
+        return reply.send({
+          success: true,
+          content,
+          message: "Content retrieved successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get content by ID error",
+          error: error.message,
+          id: request.params,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(500)
+          .send(errorResponse("Failed to retrieve content"));
+      }
+    },
+  );
+
   // Get content by slug
   fastify.get(
     "/:slug",

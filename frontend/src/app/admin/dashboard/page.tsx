@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { apiClient } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 interface AdminStats {
   totalUsers: number;
@@ -27,6 +29,8 @@ interface AdminStats {
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
+  const { user, isLoading: authLoading } = useAuth();
 
   useEffect(() => {
     const loadStats = async () => {
@@ -40,11 +44,17 @@ export default function AdminDashboard() {
       }
     };
 
-    loadStats();
-  }, []);
+    if (!authLoading && user && user.role === 'ADMIN') {
+      loadStats();
+    }
+  }, [user, authLoading]);
 
-  if (loading) {
-    return <div className="text-center">Loading admin dashboard...</div>;
+  if (authLoading || loading) {
+    return <div className="flex items-center justify-center min-h-screen">Loading...</div>;
+  }
+
+  if (!user || user.role !== 'ADMIN') {
+    return <div className="p-8">Access denied. Admin role required.</div>;
   }
 
   return (

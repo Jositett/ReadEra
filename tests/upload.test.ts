@@ -95,7 +95,7 @@ describe('Upload Routes', () => {
       // Create a test file buffer
       const testFileBuffer = Buffer.from('# Test Markdown\n\nThis is test content.');
       
-      // Use multipart form data for file upload
+      // Use multipart form data for file upload with required fields
       const response = await app.inject({
         method: 'POST',
         url: '/api/upload/content',
@@ -106,15 +106,18 @@ describe('Upload Routes', () => {
         payload: Buffer.concat([
           Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="test-content.md"\r\nContent-Type: text/markdown\r\n\r\n'),
           testFileBuffer,
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="title"\r\n\r\nTest Content'),
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="description"\r\n\r\nTest Description'),
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="contentType"\r\n\r\nARTICLE'),
           Buffer.from('\r\n------formdata-test--\r\n')
         ]),
       });
 
-      expect(response.statusCode).toBe(200);
+      expect(response.statusCode).toBe(201);
       const body = JSON.parse(response.body);
-      expect(body.fileUrl).toContain('/uploads/content/');
-      expect(body.jobId).toBeDefined();
-    });
+      expect(body.success).toBe(true);
+      expect(body.content).toBeDefined();
+    }, 60000);
 
     it('should validate file type', async () => {
       // Create an invalid file type
@@ -129,8 +132,11 @@ describe('Upload Routes', () => {
           'content-type': 'multipart/form-data; boundary=----formdata-test'
         },
         payload: Buffer.concat([
-          Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="test.txt"\r\nContent-Type: text/plain\r\n\r\n'),
+          Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="test.exe"\r\nContent-Type: application/octet-stream\r\n\r\n'),
           testFileBuffer,
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="title"\r\n\r\nTest Content'),
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="description"\r\n\r\nTest Description'),
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="contentType"\r\n\r\nARTICLE'),
           Buffer.from('\r\n------formdata-test--\r\n')
         ]),
       });
@@ -138,7 +144,7 @@ describe('Upload Routes', () => {
       expect(response.statusCode).toBe(400);
       const body = JSON.parse(response.body);
       expect(body.message).toContain('Invalid file type');
-    });
+    }, 60000);
 
     it('should validate file size', async () => {
       // For this test, let's just verify the route works with a normal file
@@ -155,15 +161,18 @@ describe('Upload Routes', () => {
         payload: Buffer.concat([
           Buffer.from('------formdata-test\r\nContent-Disposition: form-data; name="file"; filename="test-content.md"\r\nContent-Type: text/markdown\r\n\r\n'),
           testFileBuffer,
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="title"\r\n\r\nTest Content'),
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="description"\r\n\r\nTest Description'),
+          Buffer.from('\r\n------formdata-test\r\nContent-Disposition: form-data; name="contentType"\r\n\r\nARTICLE'),
           Buffer.from('\r\n------formdata-test--\r\n')
         ]),
       });
 
       // Should succeed with normal file
-      expect(response.statusCode).toBe(200);
+      expect(response.statusCode).toBe(201);
       const body = JSON.parse(response.body);
-      expect(body.fileUrl).toContain('/uploads/content/');
-    });
+      expect(body.success).toBe(true);
+    }, 60000);
   });
 
   describe('GET /api/upload/job/:jobId', () => {

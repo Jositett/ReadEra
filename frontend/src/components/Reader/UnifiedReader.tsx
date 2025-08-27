@@ -31,52 +31,17 @@ export function UnifiedReader({ content }: UnifiedReaderProps) {
   const [presence, setPresence] = useState<number>(0)
   const [participants, setParticipants] = useState<{ userId: string; username: string }[]>([])
 
+  // TODO: Implement WebSocket/Socket.IO server setup
+  // Temporarily disabled to prevent connection errors
   useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('accessToken') : null
-    const s = io(process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, '') || 'http://localhost:4000', {
-      auth: { token },
-      transports: ['websocket']
-    })
-    setSocket(s)
-
-    s.emit('join-reading-session', content.id)
-
-    const handleUserJoined = (data: { userId: string; username: string }) => {
-      setPresence((p) => p + 1)
-      setParticipants((prev) => {
-        if (prev.find((u) => u.userId === data.userId)) return prev
-        return [...prev, { userId: data.userId, username: data.username }]
-      })
-    }
-    const handleUserLeft = (data: { userId: string }) => {
-      setPresence((p) => Math.max(0, p - 1))
-      setParticipants((prev) => prev.filter((u) => u.userId !== data.userId))
-    }
-    const handleUserProgress = (_data: { userId: string; progress: number }) => {
-      // Could surface collaborator cursors/progress later
-      // console.log('user-progress', data)
-    }
-
-    s.on('user-joined', handleUserJoined)
-    s.on('user-left', handleUserLeft)
-    s.on('user-progress', handleUserProgress)
-
-    return () => {
-      s.emit('leave-reading-session', content.id)
-      s.off('user-joined', handleUserJoined)
-      s.off('user-left', handleUserLeft)
-      s.off('user-progress', handleUserProgress)
-      s.disconnect()
-    }
+    // WebSocket functionality disabled until server implementation
   }, [content.id])
 
   useEffect(() => {
     const handleScroll = () => {
       const scrollPercent = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100
       updateProgress(Math.min(scrollPercent, 100))
-      if (socket) {
-        socket.emit('progress-update', { contentId: content.id, progress: Math.min(scrollPercent, 100), position: window.scrollY.toString() })
-      }
+      // TODO: Emit progress update via WebSocket when implemented
     }
 
     const handleSelection = () => {
@@ -157,15 +122,7 @@ export function UnifiedReader({ content }: UnifiedReaderProps) {
             position={selectionPosition}
             onHighlight={() => setSelectedText('')}
             onBroadcastHighlight={(payload) => {
-              if (socket) {
-                socket.emit('highlight-created', {
-                  contentId: payload.contentId,
-                  highlightId: payload.highlightId || '',
-                  text: payload.text,
-                  color: payload.color,
-                  position: payload.position,
-                })
-              }
+              // TODO: Broadcast highlight via WebSocket when implemented
             }}
           />
         )}

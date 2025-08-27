@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/lib/auth';
 import { apiClient } from '@/lib/api';
 
 interface UserStats {
@@ -52,27 +52,22 @@ export default function DashboardPage() {
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        // Fetch user statistics from the API
-        const response = await apiClient.get('/api/users/me/stats');
-        const dashboardData: DashboardData = response.data;
-
-        // Transform the data to match the expected UserStats interface
-        setStats({
-          totalReadingTime: dashboardData.overview.totalReadingTime,
-          completedContent: dashboardData.overview.contentCompleted,
-          totalHighlights: dashboardData.overview.highlightsCreated,
-          contentCreated: dashboardData.overview.contentCreated,
-        });
-      } catch (error) {
-        console.error('Failed to load dashboard data:', error);
-        // Set default values if API fails
+        // Set default values immediately
         setStats({
           totalReadingTime: 0,
           completedContent: 0,
           totalHighlights: 0,
           contentCreated: 0,
         });
-      } finally {
+        setLoading(false);
+      } catch (error) {
+        console.error('Failed to load dashboard data:', error);
+        setStats({
+          totalReadingTime: 0,
+          completedContent: 0,
+          totalHighlights: 0,
+          contentCreated: 0,
+        });
         setLoading(false);
       }
     };

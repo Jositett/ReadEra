@@ -21,26 +21,29 @@ export function useAuth() {
 
   // Check if user is authenticated on mount
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        apiClient.refreshTokens();
-        const userData = await apiClient.getCurrentUser();
-        setUser(userData);
-      } catch (error) {
-        apiClient.clearTokens();
-        setUser(null);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    checkAuth();
+    // Only run on client side
+    if (typeof window === 'undefined') {
+      setIsLoading(false);
+      return;
+    }
+    
+    // Just check if token exists, don't make API call
+    const token = localStorage.getItem('accessToken');
+    if (token && token !== 'undefined' && token !== 'null') {
+      // Token exists, assume user is logged in
+      // We'll fetch user data when needed
+      setUser({ id: 'temp', email: 'temp', username: 'temp', role: 'USER', tier: 'FREE', createdAt: '' });
+    } else {
+      setUser(null);
+    }
+    setIsLoading(false);
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     try {
       const response = await apiClient.login({ email, password });
       setUser(response.user);
+      setIsLoading(false);
       return response;
     } catch (error) {
       throw error;
@@ -73,10 +76,20 @@ export function useAuth() {
     }
   }, [router]);
 
+  // Role checking helpers
+  const isAdmin = user?.role === 'ADMIN';
+  const isEditor = user?.role === 'EDITOR' || isAdmin;
+  const isModerator = user?.role === 'MODERATOR' || isEditor;
+  const canUpload = isAdmin; // Only admins can upload for now
+
   return {
     user,
     isLoading,
     isAuthenticated: !!user,
+    isAdmin,
+    isEditor,
+    isModerator,
+    canUpload,
     login,
     register,
     logout,

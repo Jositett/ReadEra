@@ -38,13 +38,13 @@ model Content {
   title           String
   slug            String      @unique
   description     String?
-  content         String      @db.Text
+  content         String?     @db.Text
   contentType     ContentType
   status          Status      @default(DRAFT)
   tier            Tier        @default(FREE)
   authorId        String
   fileUrl         String?
-  coverImage      String?
+  coverImage      String      @default("/images/covers/default-book.jpg")
   metadata        Json        @default("{}")
   viewCount       Int         @default(0)
   estimatedTime   Int         @default(0)
@@ -53,6 +53,7 @@ model Content {
 
   // Relations
   author          User        @relation(fields: [authorId], references: [id])
+  chapters        Chapter[]
   highlights      Highlight[]
   progress        ReadingProgress[]
   tags            ContentTag[]
@@ -149,6 +150,27 @@ model Tag {
   content     ContentTag[]
 
   @@map("tags")
+}
+
+model Chapter {
+  id          String   @id @default(cuid())
+  contentId   String
+  title       String
+  slug        String
+  body        String   @db.Text
+  order       Int
+  wordCount   Int      @default(0)
+  readingTime Int      @default(0)
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  content     Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@unique([contentId, order])
+  @@unique([contentId, slug])
+  @@map("chapters")
 }
 
 enum Role {

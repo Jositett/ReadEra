@@ -27,8 +27,8 @@ export default function ReadPage() {
 
     const fetchContent = async () => {
       try {
-        const response = await apiClient.get(`/api/content/${id}`)
-        setContent(response.data)
+        const response = await apiClient.get(`/api/content/id/${id}`)
+        setContent(response.content)
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Failed to load content')
       } finally {

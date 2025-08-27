@@ -1,258 +1,289 @@
+// API client for ReadEra backend
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-export class ApiClient {
+class ApiClient {
   private baseURL: string;
-  private token: string | null = null;
-  private refreshToken: string | null = null;
-  private isRefreshing = false;
-  private refreshPromise: Promise<string> | null = null;
 
-  constructor() {
-    this.baseURL = API_BASE_URL;
+  constructor(baseURL: string) {
+    this.baseURL = baseURL;
+  }
+
+  // Token management
+  getToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    const token = localStorage.getItem('accessToken');
+    if (token === 'undefined' || token === 'null') return null;
+    return token;
+  }
+
+  getRefreshToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem('refreshToken');
+  }
+
+  setTokens(accessToken: string, refreshToken: string): void {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('refreshToken', refreshToken);
+  }
+
+  clearTokens(): void {
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+  }
+
+  refreshTokens(): void {
+    // Load tokens from localStorage on client side
     if (typeof window !== 'undefined') {
-      this.token = localStorage.getItem('accessToken');
-      this.refreshToken = localStorage.getItem('refreshToken');
+      const accessToken = localStorage.getItem('accessToken');
+      const refreshToken = localStorage.getItem('refreshToken');
+      // Tokens are already in localStorage, no need to set them again
     }
   }
 
-  setTokens(accessToken: string, refreshToken?: string) {
-    this.token = accessToken;
-    if (refreshToken) {
-      this.refreshToken = refreshToken;
-    }
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('accessToken', accessToken);
-      if (refreshToken) {
-        localStorage.setItem('refreshToken', refreshToken);
-      }
-    }
-  }
+  // Generic request method
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const url = `${this.baseURL}${endpoint}`;
+    const token = this.getToken();
 
-  setToken(token: string) {
-    this.setTokens(token);
-  }
-
-  clearTokens() {
-    this.token = null;
-    this.refreshToken = null;
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
-    }
-  }
-
-  clearToken() {
-    this.clearTokens();
-  }
-
-  refreshTokens() {
-    if (typeof window !== 'undefined') {
-      this.token = localStorage.getItem('accessToken');
-      this.refreshToken = localStorage.getItem('refreshToken');
-    }
-  }
-
-  private async refreshAccessToken(): Promise<string> {
-    if (!this.refreshToken) {
-      throw new Error('No refresh token available');
-    }
-
-    if (this.isRefreshing && this.refreshPromise) {
-      return this.refreshPromise;
-    }
-
-    this.isRefreshing = true;
-    this.refreshPromise = this.performTokenRefresh();
+    const config: RequestInit = {
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...options.headers,
+      },
+      ...options,
+    };
 
     try {
-      const newToken = await this.refreshPromise;
-      this.isRefreshing = false;
-      this.refreshPromise = null;
-      return newToken;
+      const response = await fetch(url, config);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      return await response.json();
     } catch (error) {
-      this.isRefreshing = false;
-      this.refreshPromise = null;
+      console.error('API request failed:', error);
       throw error;
     }
   }
 
-  private async performTokenRefresh(): Promise<string> {
-    const response = await fetch(`${this.baseURL}/auth/refresh`, {
+  // Authentication
+  async login(credentials: { email: string; password: string }) {
+    const response = await this.request<{
+      success: boolean;
+      data: {
+        user: any;
+        accessToken: string;
+        refreshToken: string;
+      };
+      message: string;
+    }>('/auth/login', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ refreshToken: this.refreshToken }),
+      body: JSON.stringify(credentials),
     });
 
-    if (!response.ok) {
-      this.clearTokens();
-      throw new Error('Token refresh failed');
+    if (response.success && response.data) {
+      this.setTokens(response.data.accessToken, response.data.refreshToken);
     }
 
-    const data = await response.json();
-    const newToken = data.data.accessToken;
-    this.setTokens(newToken);
-    return newToken;
-  }
-
-  private async request(endpoint: string, options: RequestInit = {}) {
-    const url = `${this.baseURL}${endpoint}`;
-    const headers: Record<string, string> = {};
-
-    if (options.headers) {
-      if (options.headers instanceof Headers) {
-        options.headers.forEach((value, key) => {
-          headers[key] = value;
-        });
-      } else if (Array.isArray(options.headers)) {
-        options.headers.forEach(([key, value]) => {
-          if (typeof key === 'string' && typeof value === 'string') {
-            headers[key] = value;
-          }
-        });
-      } else if (typeof options.headers === 'object') {
-        Object.entries(options.headers).forEach(([key, value]) => {
-          if (typeof key === 'string' && typeof value === 'string') {
-            headers[key] = value;
-          }
-        });
-      }
-    }
-
-    if (this.token) {
-      headers.Authorization = `Bearer ${this.token}`;
-    }
-
-    const isFormDataBody = typeof FormData !== 'undefined' && options.body instanceof FormData;
-
-    if (!isFormDataBody && !('Content-Type' in headers)) {
-      headers['Content-Type'] = 'application/json';
-    }
-
-    let response = await fetch(url, {
-      ...options,
-      headers,
-    });
-
-    if (response.status === 401 && this.refreshToken && !endpoint.includes('/auth/')) {
-      try {
-        const newToken = await this.refreshAccessToken();
-        headers.Authorization = `Bearer ${newToken}`;
-        
-        response = await fetch(url, {
-          ...options,
-          headers,
-        });
-      } catch {
-        this.clearTokens();
-      }
-    }
-
-    if (!response.ok) {
-      let errorMessage = `API Error: ${response.status}`;
-      try {
-        const errorData = await response.json();
-        if (errorData.message) {
-          errorMessage = errorData.message;
-        } else if (errorData.errors && Array.isArray(errorData.errors)) {
-          errorMessage = errorData.errors.join(', ');
-        }
-      } catch {
-        // If we can't parse the error response, use the default message
-      }
-      throw new Error(errorMessage);
-    }
-
-    return response.json();
-  }
-
-  async register(data: { email: string; username: string; password: string; confirmPassword: string }) {
-    const response = await this.request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
     return response.data;
   }
 
-  async login(data: { email: string; password: string }) {
-    const response = await this.request('/auth/login', {
+  async register(userData: {
+    email: string;
+    username: string;
+    password: string;
+    confirmPassword: string;
+  }) {
+    const response = await this.request<{
+      success: boolean;
+      data: {
+        user: any;
+        accessToken: string;
+        refreshToken: string;
+      };
+      message: string;
+    }>('/auth/register', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: JSON.stringify(userData),
     });
-    
-    if (response.data.accessToken && response.data.refreshToken) {
+
+    if (response.success && response.data) {
       this.setTokens(response.data.accessToken, response.data.refreshToken);
     }
-    
+
     return response.data;
   }
 
   async logout() {
     try {
-      await this.request('/auth/logout', {
-        method: 'POST',
-      });
+      await this.request('/auth/logout', { method: 'POST' });
     } finally {
       this.clearTokens();
     }
   }
 
-  async refreshAuthToken() {
-    if (!this.refreshToken) {
-      throw new Error('No refresh token available');
-    }
-    
-    const response = await this.request('/auth/refresh', {
-      method: 'POST',
-      body: JSON.stringify({ refreshToken: this.refreshToken }),
-    });
-    
-    if (response.data.accessToken) {
-      this.setTokens(response.data.accessToken);
-    }
-    
-    return response.data;
-  }
-
   async getCurrentUser() {
-    const response = await this.request('/api/users/me');
-    return response.user;
+    const response = await this.request<{ success: boolean; data: { user: any }; message: string }>('/auth/me');
+    return response.data?.user;
   }
 
-  async oauthLogin(data: { email: string; name?: string; image?: string; provider: string }) {
-    const response = await this.request('/auth/oauth', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-    
-    if (response.data.accessToken && response.data.refreshToken) {
-      this.setTokens(response.data.accessToken, response.data.refreshToken);
-    }
-    
-    return response.data;
-  }
-
+  // Content management
   async getContent() {
-    return this.request('/api/content');
+    const response = await this.request<{ success: boolean; content: any[] }>('/api/content');
+    return response.content;
+  }
+
+  async getContentById(id: string) {
+    const response = await this.request<{ success: boolean; content: any }>(`/api/content/id/${id}`);
+    return response.content;
   }
 
   async getContentBySlug(slug: string) {
-    return this.request(`/api/content/${slug}`);
+    const response = await this.request<{ success: boolean; content: any }>(`/api/content/${slug}`);
+    return response.content;
   }
 
+  async searchContent(query: string) {
+    const response = await this.request<{ success: boolean; results: any[] }>(`/api/search?q=${encodeURIComponent(query)}`);
+    return response.results;
+  }
+
+  // User management
+  async updateProfile(data: { email?: string; username?: string }) {
+    const response = await this.request<{ success: boolean; user: any }>('/api/users/me', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return response.user;
+  }
+
+  async getUserStats() {
+    const response = await this.request<{ success: boolean; stats: any }>('/api/users/me/stats');
+    return response.stats;
+  }
+
+  // File uploads
+  async uploadContent(data: {
+    file: File;
+    title: string;
+    description: string;
+    contentType: string;
+    metadata?: any;
+    chapters?: any[];
+  }) {
+    const formData = new FormData();
+    formData.append('file', data.file);
+    formData.append('title', data.title);
+    formData.append('description', data.description);
+    formData.append('contentType', data.contentType);
+    if (data.metadata) {
+      formData.append('metadata', JSON.stringify(data.metadata));
+    }
+    if (data.chapters) {
+      formData.append('chapters', JSON.stringify(data.chapters));
+    }
+
+    const token = this.getToken();
+    
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
+    
+    const response = await fetch(`${this.baseURL}/api/upload/content`, {
+      method: 'POST',
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+    
+    clearTimeout(timeoutId);
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
+  async uploadAvatar(file: File) {
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    const token = this.getToken();
+    const response = await fetch(`${this.baseURL}/api/upload/avatar`, {
+      method: 'POST',
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  }
+
+  // Reading Progress
+  async getReadingProgress(contentId: string) {
+    const response = await this.request<{ success: boolean; data: any }>(`/api/progress/${contentId}`);
+    return response.data;
+  }
+
+  async updateReadingProgress(contentId: string, data: { progress: number; position?: string; timeSpent?: number }) {
+    const response = await this.request<{ success: boolean; data: any }>(`/api/progress/${contentId}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  }
+
+  // Highlights
+  async getHighlights(contentId: string) {
+    const response = await this.request<{ success: boolean; data: any[] }>(`/api/highlights/${contentId}`);
+    return response.data;
+  }
+
+  async createHighlight(data: { contentId: string; text: string; color?: string; position: any; note?: string }) {
+    const response = await this.request<{ success: boolean; data: any }>('/api/highlights', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  }
+
+  async deleteHighlight(highlightId: string) {
+    const response = await this.request<{ success: boolean }>(`/api/highlights/${highlightId}`, {
+      method: 'DELETE',
+    });
+    return response.success;
+  }
+
+  // Generic HTTP methods
   async get(endpoint: string) {
     return this.request(endpoint, { method: 'GET' });
   }
 
-  async post(endpoint: string, data?: Record<string, unknown>) {
+  async post(endpoint: string, data?: any) {
     return this.request(endpoint, {
       method: 'POST',
       body: data ? JSON.stringify(data) : undefined,
     });
   }
 
-  async put(endpoint: string, data?: Record<string, unknown>) {
+  async put(endpoint: string, data?: any) {
     return this.request(endpoint, {
       method: 'PUT',
       body: data ? JSON.stringify(data) : undefined,
@@ -263,80 +294,129 @@ export class ApiClient {
     return this.request(endpoint, { method: 'DELETE' });
   }
 
-  async uploadContent(file: File) {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return this.request('/api/upload/content', {
-      method: 'POST',
-      body: formData,
-    });
+  // Chapter management
+  async getChaptersByContent(contentId: string) {
+    const response = await this.request<{ success: boolean; data: any[] }>(`/api/chapters/content/${contentId}`);
+    return response.data;
   }
 
-  async uploadAvatar(file: File) {
-    const formData = new FormData();
-    formData.append('avatar', file);
-
-    return this.request('/api/upload/avatar', {
-      method: 'POST',
-      body: formData,
-    });
+  async getChapter(chapterId: string) {
+    const response = await this.request<{ success: boolean; data: any }>(`/api/chapters/${chapterId}`);
+    return response.data;
   }
 
+  async updateChapter(chapterId: string, data: { title?: string; body?: string; metadata?: any }) {
+    const response = await this.request<{ success: boolean; data: any }>(`/api/chapters/${chapterId}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  }
+
+  async createChapter(contentId: string, data: { title: string; body: string; order?: number }) {
+    const response = await this.request<{ success: boolean; data: any }>(`/api/chapters/content/${contentId}`, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  }
+
+  async deleteChapter(chapterId: string) {
+    const response = await this.request<{ success: boolean }>(`/api/chapters/${chapterId}`, {
+      method: 'DELETE',
+    });
+    return response.success;
+  }
+
+  async reorderChapters(contentId: string, chapterIds: string[]) {
+    const response = await this.request<{ success: boolean }>(`/api/chapters/content/${contentId}/reorder`, {
+      method: 'PUT',
+      body: JSON.stringify({ chapterIds }),
+    });
+    return response.success;
+  }
+
+  // OAuth and Password Management
+  async oauthLogin(data: { email: string; name?: string; image?: string; provider: string }) {
+    const response = await this.request<{
+      success: boolean;
+      data: {
+        user: any;
+        accessToken: string;
+        refreshToken: string;
+      };
+      message: string;
+    }>('/auth/oauth', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    
+    if (response.success && response.data) {
+      this.setTokens(response.data.accessToken, response.data.refreshToken);
+      return {
+        success: response.success,
+        user: response.data.user,
+        accessToken: response.data.accessToken,
+        refreshToken: response.data.refreshToken
+      };
+    }
+    
+    return response;
+  }
+
+  async changePassword(data: { currentPassword: string; newPassword: string; confirmPassword: string }) {
+    const response = await this.request<{ success: boolean }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return response.success;
+  }
+
+  async refreshAuthToken() {
+    const refreshToken = this.getRefreshToken();
+    if (!refreshToken) {
+      throw new Error('No refresh token available');
+    }
+    
+    const response = await this.request<{
+      success: boolean;
+      data: {
+        accessToken: string;
+      };
+      message: string;
+    }>('/auth/refresh', {
+      method: 'POST',
+      body: JSON.stringify({ refreshToken }),
+    });
+    
+    if (response.success && response.data) {
+      this.setTokens(response.data.accessToken, refreshToken);
+      return {
+        success: response.success,
+        accessToken: response.data.accessToken,
+        refreshToken: refreshToken
+      };
+    }
+    
+    return response;
+  }
+
+  // Utility methods
   async healthCheck() {
-    return this.request('/health');
+    const response = await this.request<{ success: boolean; status: string }>('/health');
+    return response;
   }
 
   async search(params: { q: string; type?: string; tier?: string; author?: string }) {
     const query = new URLSearchParams(params as Record<string, string>).toString();
-    return this.request(`/api/search?${query}`);
-  }
-
-  async updateProfile(data: { username?: string; avatar?: string; preferences?: Record<string, unknown> }) {
-    return this.request('/api/users/me', {
-      method: 'PUT',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async changePassword(data: { currentPassword: string; newPassword: string; confirmPassword: string }) {
-    return this.request('/auth/change-password', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getReadingProgress(contentId: string) {
-    return this.request(`/api/progress/${contentId}`);
-  }
-
-  async updateReadingProgress(contentId: string, data: { progress: number; position?: string; timeSpent?: number }) {
-    return this.request(`/api/progress/${contentId}`, {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async getHighlights(contentId: string) {
-    return this.request(`/api/highlights/${contentId}`);
-  }
-
-  async createHighlight(data: { contentId: string; text: string; color?: string; position: Record<string, unknown>; note?: string }) {
-    return this.request('/api/highlights', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-  }
-
-  async deleteHighlight(highlightId: string) {
-    return this.request(`/api/highlights/${highlightId}`, {
-      method: 'DELETE',
-    });
+    const response = await this.request<{ success: boolean; results: any[] }>(`/api/search?${query}`);
+    return response.results;
   }
 }
 
-export const apiClient = new ApiClient();
+export const apiClient = new ApiClient(API_BASE_URL);
 
+// TypeScript Interfaces
 export interface AuthResponse {
   user: {
     id: string;
@@ -387,4 +467,16 @@ export interface Highlight {
   position: Record<string, unknown>;
   note?: string;
   createdAt: string;
+}
+
+export interface Chapter {
+  id: string;
+  contentId: string;
+  title: string;
+  slug: string;
+  body: string;
+  order: number;
+  metadata: Record<string, any>;
+  createdAt: string;
+  updatedAt: string;
 }

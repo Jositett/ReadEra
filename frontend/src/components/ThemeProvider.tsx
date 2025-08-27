@@ -12,13 +12,23 @@ interface ThemeContextType {
   setReaderTheme: (theme: ReaderTheme) => void;
 }
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+// Default context value to prevent undefined errors
+const defaultContextValue: ThemeContextType = {
+  theme: 'light',
+  readerTheme: 'light',
+  setTheme: () => {},
+  setReaderTheme: () => {},
+};
+
+const ThemeContext = createContext<ThemeContextType>(defaultContextValue);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>('system');
+  const [mounted, setMounted] = useState(false);
+  const [theme, setTheme] = useState<Theme>('light');
   const [readerTheme, setReaderTheme] = useState<ReaderTheme>('light');
 
   useEffect(() => {
+    setMounted(true);
     const savedTheme = localStorage.getItem('theme') as Theme;
     const savedReaderTheme = localStorage.getItem('readerTheme') as ReaderTheme;
     
@@ -27,6 +37,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!mounted) return;
+    
     const root = window.document.documentElement;
     root.classList.remove('light', 'dark');
 
@@ -38,11 +50,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
 
     localStorage.setItem('theme', theme);
-  }, [theme]);
+  }, [theme, mounted]);
 
   useEffect(() => {
+    if (!mounted) return;
     localStorage.setItem('readerTheme', readerTheme);
-  }, [readerTheme]);
+  }, [readerTheme, mounted]);
 
   return (
     <ThemeContext.Provider value={{ theme, readerTheme, setTheme, setReaderTheme }}>
@@ -53,6 +66,5 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);
-  if (!context) throw new Error('useTheme must be used within ThemeProvider');
   return context;
 };

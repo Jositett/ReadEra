@@ -29,6 +29,7 @@ declare module "fastify" {
 // Validation schemas
 const updateProfileSchema = z.object({
   username: z.string().min(3).max(50).optional(),
+  email: z.string().email().optional(),
   avatar: z.string().optional(),
   preferences: z.record(z.any()).optional(),
 });
@@ -132,7 +133,7 @@ export async function userRoutes(fastify: FastifyInstance) {
             );
         }
 
-        const { username, avatar, preferences } = validation.data;
+        const { username, email, avatar, preferences } = validation.data;
 
         // Check if username is already taken by another user
         if (username) {
@@ -150,10 +151,27 @@ export async function userRoutes(fastify: FastifyInstance) {
           }
         }
 
+        // Check if email is already taken by another user
+        if (email) {
+          const existingUser = await fastify.prisma.user.findFirst({
+            where: {
+              email: email,
+              id: { not: request.user!.id },
+            },
+          });
+
+          if (existingUser) {
+            return reply
+              .code(409)
+              .send(errorResponse("Email already taken"));
+          }
+        }
+
         const updatedUser = await fastify.prisma.user.update({
           where: { id: request.user!.id },
           data: {
             ...(username && { username }),
+            ...(email && { email }),
             ...(avatar && { avatar }),
             ...(preferences && { preferences }),
           },

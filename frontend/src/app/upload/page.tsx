@@ -1,158 +1,90 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { apiClient } from '@/lib/api';
+import { Lock, Shield } from 'lucide-react';
 
 export default function UploadPage() {
   const router = useRouter();
-  const { user, isLoading: authLoading } = useAuth();
-  const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [contentType, setContentType] = useState('ARTICLE');
-  const [uploading, setUploading] = useState(false);
+  const { user, isLoading: authLoading, canUpload } = useAuth();
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push('/login');
-      return;
-    }
-  }, [user, authLoading, router]);
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
-      setFile(selectedFile);
-      if (!title) {
-        setTitle(selectedFile.name.replace(/\.[^/.]+$/, ''));
+    if (!authLoading) {
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+      if (canUpload) {
+        router.push('/admin/upload');
+        return;
       }
     }
-  };
+  }, [user, authLoading, canUpload, router]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file || !title) return;
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
+          <p className="mt-2 text-muted-foreground">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
-    // Client-side validations to mirror backend constraints
-    const allowedTypes = ['application/pdf', 'application/epub+zip', 'text/markdown', 'text/plain'];
-    const maxSizeBytes = 50 * 1024 * 1024; // 50MB
-    if (file && (!allowedTypes.includes(file.type) || file.size > maxSizeBytes)) {
-      console.error('Invalid file. Check type/size.');
-      return;
-    }
-
-    setUploading(true);
-    try {
-      await apiClient.uploadContent({
-        file,
-        title,
-        description,
-        contentType,
-      });
-      router.push('/library');
-    } catch (error) {
-      console.error('Upload error:', error);
-    } finally {
-      setUploading(false);
-    }
-  };
+  if (!user) {
+    return null;
+  }
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-foreground">Upload Content</h1>
-          <p className="text-muted-foreground mt-2">Share your content with the community</p>
-        </div>
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="text-center">
+          <div className="bg-muted/50 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-6">
+            <Lock className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <h1 className="text-3xl font-bold text-foreground mb-4">Upload Restricted</h1>
+          <p className="text-muted-foreground mb-8">
+            Content uploads are currently restricted to administrators only. This helps us maintain 
+            quality and ensure all content meets our community standards.
+          </p>
+          
+          <div className="bg-card border border-border rounded-lg p-6 mb-8">
+            <div className="flex items-center mb-4">
+              <Shield className="h-5 w-5 text-primary mr-2" />
+              <h3 className="font-semibold text-foreground">Why is this restricted?</h3>
+            </div>
+            <ul className="text-sm text-muted-foreground space-y-2 text-left">
+              <li>• Quality control and content moderation</li>
+              <li>• Ensuring proper metadata and formatting</li>
+              <li>• Preventing spam and inappropriate content</li>
+              <li>• Maintaining a curated reading experience</li>
+            </ul>
+          </div>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="fileInput">
-              File
-            </label>
-            <input
-              id="fileInput"
-              type="file"
-              accept=".pdf,.epub,.md,.txt"
-              onChange={handleFileChange}
-              className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              required
-              aria-describedby="fileHelp"
-              title="Choose a file to upload"
-            />
-            <p id="fileHelp" className="text-xs text-muted-foreground mt-1">
-              Supported formats: PDF, EPUB, Markdown, Text
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Want to contribute content? Contact our team to learn about becoming a content contributor.
             </p>
+            <div className="flex gap-4 justify-center">
+              <button
+                onClick={() => router.push('/library')}
+                className="px-6 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+              >
+                Browse Library
+              </button>
+              <button
+                onClick={() => router.push('/dashboard')}
+                className="px-6 py-2 border border-border rounded-lg hover:bg-muted transition-colors"
+              >
+                Go to Dashboard
+              </button>
+            </div>
           </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="titleInput">
-              Title
-            </label>
-            <input
-              id="titleInput"
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              required
-              placeholder="Enter a title for your content"
-              title="Enter a title for your content"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="descriptionInput">
-              Description
-            </label>
-            <textarea
-              id="descriptionInput"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              placeholder="Describe the content (optional)"
-              title="Describe the content (optional)"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2" htmlFor="contentTypeSelect">
-              Content Type
-            </label>
-            <select
-              id="contentTypeSelect"
-              value={contentType}
-              onChange={(e) => setContentType(e.target.value)}
-              className="w-full px-3 py-2 border border-border rounded-lg bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-              title="Select the type of content"
-            >
-              <option value="ARTICLE">Article</option>
-              <option value="BOOK">Book</option>
-              <option value="NEWSLETTER">Newsletter</option>
-            </select>
-          </div>
-
-          <div className="flex gap-4">
-            <button
-              type="submit"
-              disabled={!file || !title || uploading}
-              className="flex-1 bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              {uploading ? 'Uploading...' : 'Upload Content'}
-            </button>
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="px-4 py-2 border border-border rounded-lg hover:bg-muted transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+        </div>
       </div>
     </div>
   );
 }
+

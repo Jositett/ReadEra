@@ -9,6 +9,7 @@ import {
   errorResponse,
   validationErrorResponse,
 } from "../utils/response";
+import { ChapterProcessor } from "../services/chapterProcessor";
 
 const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB
@@ -224,29 +225,65 @@ export async function uploadRoutes(fastify: FastifyInstance) {
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const data = await request.file();
+        const parts = request.parts();
+        let file: any = null;
+        let title = '';
+        let description = '';
+        let contentType = 'ARTICLE';
+        let metadata = {};
+        let chapters: any[] = [];
 
-        if (!data) {
+        for await (const part of parts) {
+          if (part.type === 'file') {
+            file = part;
+          } else {
+            const value = (part as any).value;
+            if (part.fieldname === 'title') title = value;
+            if (part.fieldname === 'description') description = value;
+            if (part.fieldname === 'contentType') contentType = value;
+            if (part.fieldname === 'metadata') {
+              try {
+                metadata = JSON.parse(value);
+              } catch (e) {
+                console.warn('Invalid metadata JSON:', e);
+              }
+            }
+            if (part.fieldname === 'chapters') {
+              try {
+                chapters = JSON.parse(value);
+              } catch (e) {
+                console.warn('Invalid chapters JSON:', e);
+              }
+            }
+          }
+        }
+
+        if (!file) {
           return reply.code(400).send(errorResponse("No file uploaded"));
+        }
+
+        if (!title) {
+          return reply.code(400).send(errorResponse("Title is required"));
         }
 
         // Validate file type for content
         const contentTypes = [
           "application/epub+zip",
           "application/pdf", 
-          "text/markdown"
+          "text/markdown",
+          "text/plain"
         ];
         
-        if (!contentTypes.includes(data.mimetype)) {
+        if (!contentTypes.includes(file.mimetype)) {
           return reply
             .code(400)
-            .send(errorResponse("Invalid file type. Allowed: EPUB, PDF, Markdown"));
+            .send(errorResponse("Invalid file type. Allowed: EPUB, PDF, Markdown, Text"));
         }
 
-        // Check file size
+        // Check file size and save file
         let fileSize = 0;
         const timestamp = Date.now();
-        const filename = `content-${timestamp}-${data.filename.replace(/[^a-zA-Z0-9.-]/g, "")}`;
+        const filename = `content-${timestamp}-${file.filename.replace(/[^a-zA-Z0-9.-]/g, "")}`;
         const filepath = path.join(UPLOAD_DIR, "content", filename);
 
         // Ensure content directory exists
@@ -256,7 +293,7 @@ export async function uploadRoutes(fastify: FastifyInstance) {
         const chunks: Buffer[] = [];
         let totalSize = 0;
         
-        for await (const chunk of data.file) {
+        for await (const chunk of file.file) {
           totalSize += chunk.length;
           if (totalSize > MAX_FILE_SIZE) {
             return reply
@@ -272,25 +309,107 @@ export async function uploadRoutes(fastify: FastifyInstance) {
         // Write file
         await import("fs/promises").then((fs) => fs.writeFile(filepath, fileBuffer));
 
-        const fileUrl = `/uploads/content/${filename}`;
-        const jobId = `job_${timestamp}_${request.user!.id}`;
+        // Create content entry in database
+        const slug = title
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/(^-|-$)/g, "");
+
+        const content = await fastify.prisma.content.create({
+          data: {
+            title,
+            slug,
+            description: description || undefined,
+            content: file.mimetype === 'application/epub+zip' ? null : "Content uploaded successfully. Processing...",
+            contentType: contentType as any,
+            tier: "FREE",
+            status: "PUBLISHED",
+            authorId: request.user!.id,
+            fileUrl: `/uploads/content/${filename}`,
+            coverImage: (metadata as any)?.coverImage || '/images/covers/default-book.svg',
+            metadata: { 
+              ...metadata,
+              originalFilename: file.filename,
+              fileSize,
+              mimetype: file.mimetype
+            },
+            estimatedTime: (metadata as any)?.estimatedReadTime || Math.ceil(fileSize / 1000 / 200),
+          },
+        });
+
+        // Process chapters if provided from frontend
+        if (chapters && chapters.length > 0) {
+          try {
+            // Create chapters directly from frontend data
+            for (const chapter of chapters) {
+              await fastify.prisma.chapter.create({
+                data: {
+                  contentId: content.id,
+                  title: chapter.title,
+                  slug: chapter.slug,
+                  body: chapter.content,
+                  order: chapter.order,
+                  wordCount: chapter.wordCount || 0,
+                  readingTime: chapter.readingTime || 0,
+                  metadata: chapter.metadata || {}
+                }
+              });
+            }
+            
+            fastify.log.info({
+              msg: 'Chapters created successfully',
+              contentId: content.id,
+              chapterCount: chapters.length
+            });
+          } catch (error) {
+            fastify.log.warn({
+              msg: 'Chapter creation failed',
+              error: error instanceof Error ? error.message : String(error)
+            });
+          }
+        } else if (file.mimetype === 'application/epub+zip') {
+          // Fallback to server-side processing if no chapters provided
+          try {
+            const chapterProcessor = new ChapterProcessor(fastify.prisma);
+            const processedChapters = await chapterProcessor.processEPUBChapters(fileBuffer);
+            
+            if (processedChapters.length > 0) {
+              await chapterProcessor.createChaptersFromContent(content.id, processedChapters);
+              
+              // Update estimated reading time based on chapters
+              const totalWords = processedChapters.reduce((sum, ch) => sum + (ch.wordCount || 0), 0);
+              await fastify.prisma.content.update({
+                where: { id: content.id },
+                data: { estimatedTime: Math.ceil(totalWords / 200) }
+              });
+            }
+          } catch (error) {
+            fastify.log.warn({
+              msg: 'Server-side EPUB processing failed',
+              error: error instanceof Error ? error.message : String(error)
+            });
+          }
+        }
 
         fastify.log.info({
-          msg: "Content file uploaded successfully",
+          msg: "Content uploaded and created successfully",
+          contentId: content.id,
           filename,
           size: fileSize,
-          jobId,
           userId: request.user!.id,
           timestamp: new Date().toISOString(),
         });
 
         return reply
-          .code(200)
+          .code(201)
           .send({
             success: true,
-            fileUrl,
-            jobId,
-            message: "Content file uploaded successfully"
+            content: {
+              id: content.id,
+              title: content.title,
+              slug: content.slug
+            },
+            message: "Content uploaded successfully"
           });
       } catch (error: any) {
         fastify.log.error({

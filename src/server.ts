@@ -20,6 +20,7 @@ import { uploadRoutes } from "./routes/upload";
 import { highlightRoutes } from "./routes/highlights";
 import { searchRoutes } from "./routes/search";
 import { adminRoutes } from "./routes/admin";
+import { chapterRoutes } from "./routes/chapters";
 // import websocketPlugin from "./plugins/websocket"; // Temporarily disabled
 
 // Load environment variables
@@ -165,6 +166,9 @@ const registerRoutes = async () => {
 
     // Admin routes (requires admin role)
     await fastify.register(adminRoutes, { prefix: "/api/admin" });
+
+    // Chapter management routes (requires auth)
+    await fastify.register(chapterRoutes, { prefix: "/api/chapters" });
 
     fastify.log.info("All routes registered successfully");
     fastify.log.info("📝 Users API: Available at /api/users");
