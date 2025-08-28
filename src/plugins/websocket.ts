@@ -20,32 +20,65 @@ async function websocketPlugin(fastify: FastifyInstance) {
       origin: process.env.FRONTEND_URL || 'http://localhost:3000',
       credentials: true,
     },
+    // Connection settings to prevent spam
+    pingTimeout: 60000,
+    pingInterval: 25000,
+    upgradeTimeout: 10000,
+    maxHttpBufferSize: 1e6,
   });
+
+  // Track connections to prevent spam
+  const connectionTracker = new Map<string, number>();
 
   // Authentication middleware for socket connections
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth.token;
+      const clientIP = socket.handshake.address;
+      const now = Date.now();
+      
+      // Rate limiting: max 5 connections per IP per minute
+      const lastConnection = connectionTracker.get(clientIP);
+      if (lastConnection && (now - lastConnection) < 12000) { // 12 seconds between connections
+        return next(new Error('Connection rate limit exceeded'));
+      }
+      connectionTracker.set(clientIP, now);
+      
+      // Try to get token from auth or query params
+      const token = socket.handshake.auth.token || socket.handshake.query.token;
+      
       if (!token) {
-        return next(new Error('Authentication error'));
+        // Allow connection without auth for now, set anonymous user
+        socket.data = {
+          userId: 'anonymous',
+          username: 'Anonymous User',
+        } as SocketData;
+        return next();
       }
 
-      const payload = verifyToken(token);
+      const payload = verifyToken(token as string);
       socket.data = {
         userId: payload.id,
-        username: payload.email,
+        username: payload.username || payload.email,
       } as SocketData;
 
       next();
-    } catch {
-      next(new Error('Authentication error'));
+    } catch (error) {
+      // Allow connection but mark as anonymous
+      socket.data = {
+        userId: 'anonymous',
+        username: 'Anonymous User',
+      } as SocketData;
+      next();
     }
   });
 
   io.on('connection', (socket) => {
     const { userId, username } = socket.data as SocketData;
     
-    fastify.log.info(`User ${username} connected`);
+    // Only log connections in production or for non-anonymous users
+    if (process.env.NODE_ENV === 'production' || userId !== 'anonymous') {
+      fastify.log.info(`User ${username} connected`);
+    }
 
     // Join reading session
     socket.on('join-reading-session', (contentId: string) => {
@@ -117,7 +150,10 @@ async function websocketPlugin(fastify: FastifyInstance) {
 
     // Handle disconnection
     socket.on('disconnect', () => {
-      fastify.log.info(`User ${username} disconnected`);
+      // Only log disconnections in production or for non-anonymous users
+      if (process.env.NODE_ENV === 'production' || userId !== 'anonymous') {
+        fastify.log.info(`User ${username} disconnected`);
+      }
     });
   });
 

@@ -61,7 +61,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
         recentContent,
       });
     } catch (error) {
-      return errorResponse('Failed to fetch admin stats', 500);
+      return reply.code(500).send(errorResponse('Failed to fetch admin stats'));
     }
   });
 
@@ -90,7 +90,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
       return successResponse(users);
     } catch (error) {
-      return errorResponse('Failed to fetch users', 500);
+      return reply.code(500).send(errorResponse('Failed to fetch users'));
     }
   });
 
@@ -115,7 +115,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
       return successResponse(user);
     } catch (error) {
-      return errorResponse('Failed to update user role', 500);
+      return reply.code(500).send(errorResponse('Failed to update user role'));
     }
   });
 
@@ -142,7 +142,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
       return successResponse(content);
     } catch (error) {
-      return errorResponse('Failed to fetch content', 500);
+      return reply.code(500).send(errorResponse('Failed to fetch content'));
     }
   });
 
@@ -166,7 +166,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
       return successResponse(content);
     } catch (error) {
-      return errorResponse('Failed to update content status', 500);
+      return reply.code(500).send(errorResponse('Failed to update content status'));
     }
   });
 
@@ -183,7 +183,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
 
       return successResponse({ message: 'Content deleted successfully' });
     } catch (error) {
-      return errorResponse('Failed to delete content', 500);
+      return reply.code(500).send(errorResponse('Failed to delete content'));
     }
   });
 }

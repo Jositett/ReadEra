@@ -27,11 +27,11 @@ export function HighlightTool({ text, contentId, position, onHighlight, onBroadc
   const handleSaveHighlight = async () => {
     setSaving(true)
     try {
-      const result = await apiClient.post('/api/highlights', {
+      const result = await apiClient.createHighlight({
         contentId,
         text,
         color: selectedColor,
-        note: note.trim() || null,
+        note: note.trim() || undefined,
         position: { x: position.x, y: position.y }
       })
       if (onBroadcastHighlight) {

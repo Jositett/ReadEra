@@ -31,10 +31,23 @@ export function useCollaboration({
   useEffect(() => {
     if (!enabled || !contentId) return
 
-    // Initialize socket connection
-    socketRef.current = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000', {
-      query: { contentId, userId, userName }
-    })
+    // Debounce connection to prevent spam
+    const timer = setTimeout(() => {
+      // Get auth token for WebSocket
+      const getAuthToken = () => {
+        if (typeof window === 'undefined') return null
+        return localStorage.getItem('accessToken')
+      }
+
+      // Initialize socket connection
+      socketRef.current = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000', {
+        query: { contentId, userId, userName },
+        auth: { token: getAuthToken() },
+        forceNew: false,
+        reconnection: true,
+        reconnectionDelay: 1000,
+        reconnectionAttempts: 3
+      })
 
     const socket = socketRef.current
 
@@ -73,8 +86,14 @@ export function useCollaboration({
       )
     })
 
+    }, 500) // 500ms debounce
+
     return () => {
-      socket.disconnect()
+      clearTimeout(timer)
+      if (socketRef.current) {
+        socketRef.current.disconnect()
+        socketRef.current = null
+      }
     }
   }, [contentId, userId, userName, enabled, onContentChange])
 

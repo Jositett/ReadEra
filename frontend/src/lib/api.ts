@@ -146,6 +146,16 @@ class ApiClient {
     return response.content;
   }
 
+  async getContentForReading(id: string) {
+    const response = await this.request<{ success: boolean; content: any }>(`/api/content/read/${id}`);
+    return response.content;
+  }
+
+  async getContentDetail(id: string) {
+    const response = await this.request<{ success: boolean; content: any }>(`/api/content/detail/${id}`);
+    return response.content;
+  }
+
   async getContentBySlug(slug: string) {
     const response = await this.request<{ success: boolean; content: any }>(`/api/content/${slug}`);
     return response.content;

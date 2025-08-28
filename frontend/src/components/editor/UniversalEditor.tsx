@@ -61,8 +61,13 @@ export function UniversalEditor({ contentId, contentType, mode }: UniversalEdito
       
       // Load chapters for books
       if (data.contentType === 'BOOK') {
-        const chapters = await apiClient.getChaptersByContent(contentId!)
-        data.chapters = chapters
+        try {
+          const chapters = await apiClient.getChaptersByContent(contentId!)
+          data.chapters = chapters.sort((a: any, b: any) => a.order - b.order)
+        } catch (chapterError) {
+          console.warn('Failed to load chapters:', chapterError)
+          data.chapters = []
+        }
       }
       
       setContent(data)
@@ -86,10 +91,20 @@ export function UniversalEditor({ contentId, contentType, mode }: UniversalEdito
         // Handle chapters for books
         if (data.chapters && contentType === 'BOOK') {
           for (const chapter of data.chapters) {
-            if (chapter.id && !chapter.id.startsWith('temp-')) {
-              await apiClient.updateChapter(chapter.id, chapter)
+            if (chapter.id && !chapter.id.toString().startsWith('temp-')) {
+              // Update existing chapter
+              await apiClient.updateChapter(chapter.id, {
+                title: chapter.title,
+                body: chapter.body,
+                metadata: chapter.metadata || {}
+              })
             } else {
-              await apiClient.createChapter(contentId!, chapter)
+              // Create new chapter
+              await apiClient.createChapter(contentId!, {
+                title: chapter.title,
+                body: chapter.body,
+                order: chapter.order
+              })
             }
           }
         }

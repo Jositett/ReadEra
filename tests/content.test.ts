@@ -26,6 +26,10 @@ describe('Content Routes', () => {
     // Register content routes
     await app.register(contentRoutes, { prefix: '/api/content' });
     
+    // Register chapter routes
+    const { chapterRoutes } = await import('../src/routes/chapters');
+    await app.register(chapterRoutes, { prefix: '/api/chapters' });
+    
     await app.ready();
   });
 
@@ -167,6 +171,143 @@ describe('Content Routes', () => {
       });
 
       expect(response.statusCode).toBe(404);
+    });
+  });
+
+  describe('Chapter Management', () => {
+    let bookId: string;
+    let chapterId: string;
+
+    beforeEach(async () => {
+      // Create a test book
+      const timestamp = Date.now();
+      const book = await prisma.content.create({
+        data: {
+          title: 'Test Book',
+          slug: `test-book-${timestamp}`,
+          content: 'Test book content',
+          contentType: 'BOOK',
+          status: 'PUBLISHED',
+          authorId: userId,
+          tier: 'FREE',
+        },
+      });
+      bookId = book.id;
+
+      // Create a test chapter
+      const chapter = await prisma.chapter.create({
+        data: {
+          title: 'Test Chapter',
+          body: '<h1>Test Chapter</h1><p>This is test content.</p>',
+          slug: 'test-chapter',
+          order: 1,
+          wordCount: 10,
+          readingTime: 1,
+          contentId: bookId,
+        },
+      });
+      chapterId = chapter.id;
+    });
+
+    it('should get chapters for content', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/chapters/content/${bookId}`,
+        headers: {
+          authorization: `Bearer ${authToken}`,
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.body);
+      expect(body.success).toBe(true);
+      expect(Array.isArray(body.data)).toBe(true);
+      expect(body.data.length).toBeGreaterThan(0);
+      expect(body.data[0].title).toBe('Test Chapter');
+    });
+
+    it('should get single chapter', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/chapters/${chapterId}`,
+        headers: {
+          authorization: `Bearer ${authToken}`,
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.body);
+      expect(body.success).toBe(true);
+      expect(body.data.title).toBe('Test Chapter');
+      expect(body.data.body).toContain('Test Chapter');
+    });
+
+    it('should create new chapter', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/api/chapters/content/${bookId}`,
+        headers: {
+          authorization: `Bearer ${authToken}`,
+        },
+        payload: {
+          title: 'New Chapter',
+          body: '<h1>New Chapter</h1><p>New chapter content.</p>',
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      const body = JSON.parse(response.body);
+      expect(body.success).toBe(true);
+      expect(body.data.title).toBe('New Chapter');
+      expect(body.data.contentId).toBe(bookId);
+    });
+
+    it('should update chapter', async () => {
+      const response = await app.inject({
+        method: 'PUT',
+        url: `/api/chapters/${chapterId}`,
+        headers: {
+          authorization: `Bearer ${authToken}`,
+        },
+        payload: {
+          title: 'Updated Chapter Title',
+          body: '<h1>Updated Content</h1><p>Updated chapter content.</p>',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.body);
+      expect(body.success).toBe(true);
+      expect(body.data.title).toBe('Updated Chapter Title');
+    });
+
+    it('should delete chapter', async () => {
+      const response = await app.inject({
+        method: 'DELETE',
+        url: `/api/chapters/${chapterId}`,
+        headers: {
+          authorization: `Bearer ${authToken}`,
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = JSON.parse(response.body);
+      expect(body.success).toBe(true);
+
+      // Verify chapter is deleted
+      const chapter = await prisma.chapter.findUnique({
+        where: { id: chapterId },
+      });
+      expect(chapter).toBeNull();
+    });
+
+    it('should require authentication for chapter operations', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/api/chapters/content/${bookId}`,
+      });
+
+      expect(response.statusCode).toBe(401);
     });
   });
 });

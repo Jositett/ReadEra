@@ -21,8 +21,19 @@ export function BookEditor({ content, onSave, mode }: BookEditorProps) {
     if (content) {
       setTitle(content.title || '')
       setDescription(content.description || '')
-      setAuthor(content.metadata?.author || '')
-      setChapters(content.chapters || [])
+      setAuthor(content.metadata?.author || content.author?.username || '')
+      
+      // Handle chapters - ensure they have proper structure
+      const loadedChapters = (content.chapters || []).map((chapter: any, index: number) => ({
+        id: chapter.id,
+        title: chapter.title || `Chapter ${index + 1}`,
+        content: chapter.body || chapter.content || '',
+        order: chapter.order || index + 1,
+        wordCount: chapter.wordCount || 0,
+        readingTime: chapter.readingTime || 0
+      }))
+      
+      setChapters(loadedChapters)
     }
   }, [content])
 
@@ -34,12 +45,22 @@ export function BookEditor({ content, onSave, mode }: BookEditorProps) {
 
     setSaving(true)
     try {
+      // Prepare chapters with proper structure for API
+      const formattedChapters = chapters.map((chapter, index) => ({
+        id: chapter.id && !chapter.id.startsWith('temp-') ? chapter.id : undefined,
+        title: chapter.title,
+        body: chapter.content,
+        order: index + 1,
+        slug: chapter.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        metadata: {}
+      }))
+
       await onSave({
         title,
         description,
         contentType: 'BOOK',
         metadata: { author },
-        chapters
+        chapters: formattedChapters
       })
     } catch (error) {
       console.error('Save error:', error)

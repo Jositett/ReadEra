@@ -27,21 +27,65 @@ export function UnifiedReader({ content }: UnifiedReaderProps) {
   const [fontSize, setFontSize] = useState(16)
   const [lineHeight, setLineHeight] = useState(1.6)
   const [theme, setTheme] = useState('light')
-  const [socket, setSocket] = useState<Socket | null>(null)
+  const socketRef = useRef<Socket | null>(null)
   const [presence, setPresence] = useState<number>(0)
   const [participants, setParticipants] = useState<{ userId: string; username: string }[]>([])
 
-  // TODO: Implement WebSocket/Socket.IO server setup
-  // Temporarily disabled to prevent connection errors
+  // WebSocket functionality for real-time collaboration
   useEffect(() => {
-    // WebSocket functionality disabled until server implementation
+    // Debounce connection to prevent spam in development
+    const timer = setTimeout(() => {
+      const getAuthToken = () => {
+        if (typeof window === 'undefined') return null
+        return localStorage.getItem('accessToken')
+      }
+
+      const socket = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000', {
+        auth: { token: getAuthToken() },
+        forceNew: false,
+        reconnection: true,
+        reconnectionDelay: 1000,
+        reconnectionAttempts: 3
+      })
+      
+      socket.emit('join-reading-session', content.id)
+      
+      socket.on('user-joined', (data) => {
+        setParticipants(prev => [...prev.filter(p => p.userId !== data.userId), data])
+        setPresence(prev => prev + 1)
+      })
+      
+      socket.on('user-left', (data) => {
+        setParticipants(prev => prev.filter(p => p.userId !== data.userId))
+        setPresence(prev => Math.max(0, prev - 1))
+      })
+      
+      // Store socket reference for cleanup
+      socketRef.current = socket
+    }, 500) // 500ms debounce
+    
+    return () => {
+      clearTimeout(timer)
+      if (socketRef.current) {
+        socketRef.current.emit('leave-reading-session', content.id)
+        socketRef.current.disconnect()
+        socketRef.current = null
+      }
+    }
   }, [content.id])
 
   useEffect(() => {
     const handleScroll = () => {
       const scrollPercent = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100
       updateProgress(Math.min(scrollPercent, 100))
-      // TODO: Emit progress update via WebSocket when implemented
+      // Emit progress update via WebSocket
+      if (socketRef.current) {
+        socketRef.current.emit('progress-update', {
+          contentId: content.id,
+          progress: scrollPercent,
+          position: window.scrollY.toString()
+        })
+      }
     }
 
     const handleSelection = () => {
@@ -63,7 +107,7 @@ export function UnifiedReader({ content }: UnifiedReaderProps) {
       window.removeEventListener('scroll', handleScroll)
       document.removeEventListener('mouseup', handleSelection)
     }
-  }, [updateProgress, socket, content.id])
+  }, [updateProgress, content.id])
 
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-white text-gray-900'}`}>
@@ -122,7 +166,12 @@ export function UnifiedReader({ content }: UnifiedReaderProps) {
             position={selectionPosition}
             onHighlight={() => setSelectedText('')}
             onBroadcastHighlight={(payload) => {
-              // TODO: Broadcast highlight via WebSocket when implemented
+              if (socketRef.current) {
+                socketRef.current.emit('highlight-created', {
+                  contentId: content.id,
+                  ...payload
+                })
+              }
             }}
           />
         )}

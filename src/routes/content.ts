@@ -174,12 +174,13 @@ export async function contentRoutes(fastify: FastifyInstance) {
 
       const where: any = {};
 
-      // Only show published content for non-authenticated users
+      // Show all content for authenticated users, only published for non-authenticated
       if (!request.user) {
         where.status = "PUBLISHED";
       } else if (status) {
         where.status = status;
       }
+      // For authenticated users without status filter, show all content
 
       if (contentType) where.contentType = contentType;
       if (tier) where.tier = tier;
@@ -329,6 +330,220 @@ export async function contentRoutes(fastify: FastifyInstance) {
         return reply
           .code(500)
           .send(errorResponse("Failed to retrieve content"));
+      }
+    },
+  );
+
+  // Get content for reading (optimized for reader)
+  fastify.get(
+    "/read/:id",
+    { preHandler: fastify.authenticateOptional },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+
+        const content = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            description: true,
+            content: true,
+            contentType: true,
+            tier: true,
+            status: true,
+            coverImage: true,
+            metadata: true,
+            estimatedTime: true,
+            viewCount: true,
+            createdAt: true,
+            updatedAt: true,
+            author: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+              },
+            },
+          },
+        });
+
+        if (!content) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        // Check access permissions
+        const isOwner = request.user?.id === content.author.id;
+        const isAdmin = request.user?.role === "ADMIN";
+
+        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+          return reply.code(403).send(errorResponse("Content not accessible"));
+        }
+
+        // Increment view count only for authenticated users
+        if (request.user) {
+          await fastify.prisma.content.update({
+            where: { id: content.id },
+            data: { viewCount: { increment: 1 } },
+          });
+        }
+
+        // Get additional data based on content type
+        let additionalData = {};
+        
+        if (content.contentType === 'BOOK') {
+          // Get chapters for books
+          const chapters = await fastify.prisma.chapter.findMany({
+            where: { contentId: id },
+            select: {
+              id: true,
+              title: true,
+              slug: true,
+              order: true,
+              metadata: true
+            },
+            orderBy: { order: 'asc' }
+          });
+          additionalData = { chapters };
+        }
+
+        return reply.send({
+          success: true,
+          content: {
+            ...content,
+            ...additionalData
+          },
+          message: "Content retrieved for reading"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get content for reading error",
+          error: error.message,
+          id: request.params,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(500)
+          .send(errorResponse("Failed to retrieve content for reading"));
+      }
+    },
+  );
+
+  // Get content detail view (optimized for different content types)
+  fastify.get(
+    "/detail/:id",
+    { preHandler: fastify.authenticateOptional },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+
+        const content = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            description: true,
+            contentType: true,
+            tier: true,
+            status: true,
+            coverImage: true,
+            metadata: true,
+            estimatedTime: true,
+            viewCount: true,
+            createdAt: true,
+            updatedAt: true,
+            author: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+              },
+            },
+            _count: {
+              select: {
+                highlights: true,
+                progress: true,
+              },
+            },
+          },
+        });
+
+        if (!content) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        // Check access permissions
+        const isOwner = request.user?.id === content.author.id;
+        const isAdmin = request.user?.role === "ADMIN";
+
+        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+          return reply.code(403).send(errorResponse("Content not accessible"));
+        }
+
+        // Get type-specific additional data
+        let typeSpecificData = {};
+        
+        switch (content.contentType) {
+          case 'BOOK':
+            const chapters = await fastify.prisma.chapter.findMany({
+              where: { contentId: id },
+              select: {
+                id: true,
+                title: true,
+                slug: true,
+                order: true,
+                metadata: true,
+                createdAt: true
+              },
+              orderBy: { order: 'asc' }
+            });
+            typeSpecificData = { 
+              chapters,
+              chapterCount: chapters.length,
+              totalWords: content.metadata?.totalWords || 0
+            };
+            break;
+            
+          case 'ARTICLE':
+            typeSpecificData = {
+              tags: content.metadata?.tags || [],
+              category: content.metadata?.category,
+              readingLevel: content.metadata?.readingLevel
+            };
+            break;
+            
+          case 'NEWSLETTER':
+            typeSpecificData = {
+              issueNumber: content.metadata?.issueNumber,
+              newsletterName: content.metadata?.newsletterName,
+              subscribeUrl: content.metadata?.subscribeUrl,
+              previousIssues: content.metadata?.previousIssues || []
+            };
+            break;
+        }
+
+        return reply.send({
+          success: true,
+          content: {
+            ...content,
+            ...typeSpecificData
+          },
+          message: "Content details retrieved successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get content detail error",
+          error: error.message,
+          id: request.params,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply
+          .code(500)
+          .send(errorResponse("Failed to retrieve content details"));
       }
     },
   );

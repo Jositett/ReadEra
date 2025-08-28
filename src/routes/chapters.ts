@@ -13,14 +13,52 @@ export async function chapterRoutes(fastify: FastifyInstance) {
   // Get chapters for content
   fastify.get(
     "/content/:contentId",
-    { preHandler: fastify.authenticate },
+    { preHandler: fastify.authenticateOptional },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const { contentId } = request.params as { contentId: string };
 
-        const chapters = await chapterProcessor.getChaptersByContent(contentId);
+        // First check if content exists and is accessible
+        const content = await fastify.prisma.content.findUnique({
+          where: { id: contentId },
+          select: { id: true, status: true, authorId: true }
+        });
 
-        return reply.send(successResponse(chapters, "Chapters retrieved successfully"));
+        if (!content) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        // Check access permissions
+        const isOwner = request.user?.id === content.authorId;
+        const isAdmin = request.user?.role === "ADMIN";
+
+        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+          return reply.code(403).send(errorResponse("Content not accessible"));
+        }
+
+        const chapters = await fastify.prisma.chapter.findMany({
+          where: { contentId },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            body: true,
+            order: true,
+            metadata: true,
+            createdAt: true,
+            updatedAt: true
+          },
+          orderBy: { order: 'asc' }
+        });
+
+        // Calculate reading time for each chapter
+        const chaptersWithReadingTime = chapters.map(chapter => ({
+          ...chapter,
+          wordCount: chapter.body.split(/\s+/).length,
+          readingTime: Math.ceil(chapter.body.split(/\s+/).length / 200)
+        }));
+
+        return reply.send(successResponse(chaptersWithReadingTime, "Chapters retrieved successfully"));
       } catch (error: any) {
         fastify.log.error({
           msg: "Get chapters error",

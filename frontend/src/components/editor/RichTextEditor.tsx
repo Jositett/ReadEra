@@ -2,16 +2,17 @@
 
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Table from '@tiptap/extension-table'
-import TableRow from '@tiptap/extension-table-row'
-import TableHeader from '@tiptap/extension-table-header'
-import TableCell from '@tiptap/extension-table-cell'
+// Table extensions - install if needed
+// import Table from '@tiptap/extension-table'
+// import TableRow from '@tiptap/extension-table-row'
+// import TableHeader from '@tiptap/extension-table-header'
+// import TableCell from '@tiptap/extension-table-cell'
 import TaskList from '@tiptap/extension-task-list'
 import TaskItem from '@tiptap/extension-task-item'
-import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
+// import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import Image from '@tiptap/extension-image'
 import Link from '@tiptap/extension-link'
-import { lowlight } from 'lowlight'
+// import { lowlight } from 'lowlight'
 import { 
   Bold, Italic, Strikethrough, Code, List, ListOrdered, 
   Quote, Undo, Redo, Table as TableIcon, Image as ImageIcon,
@@ -26,21 +27,23 @@ interface RichTextEditorProps {
 
 export function RichTextEditor({ content, onChange, placeholder }: RichTextEditorProps) {
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [
       StarterKit,
-      Table.configure({
-        resizable: true,
-      }),
-      TableRow,
-      TableHeader,
-      TableCell,
+      // Table extensions - commented out for now
+      // Table.configure({
+      //   resizable: true,
+      // }),
+      // TableRow,
+      // TableHeader,
+      // TableCell,
       TaskList,
       TaskItem.configure({
         nested: true,
       }),
-      CodeBlockLowlight.configure({
-        lowlight,
-      }),
+      // CodeBlockLowlight.configure({
+      //   lowlight,
+      // }),
       Image.configure({
         HTMLAttributes: {
           class: 'max-w-full h-auto rounded',
@@ -80,7 +83,8 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
   }
 
   const addTable = () => {
-    editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
+    // Table functionality disabled for now
+    console.log('Table functionality not available')
   }
 
   return (
@@ -142,7 +146,8 @@ export function RichTextEditor({ content, onChange, placeholder }: RichTextEdito
         </button>
         <button
           onClick={addTable}
-          className="p-2 rounded hover:bg-muted"
+          className="p-2 rounded hover:bg-muted opacity-50 cursor-not-allowed"
+          disabled
         >
           <TableIcon className="h-4 w-4" />
         </button>

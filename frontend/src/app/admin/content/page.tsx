@@ -9,7 +9,7 @@ interface ContentItem {
   title: string
   contentType: 'BOOK' | 'ARTICLE' | 'NEWSLETTER'
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
-  author: string
+  author: string | { id: string; username: string; avatar?: string }
   createdAt: string
   updatedAt: string
   viewCount: number
@@ -30,18 +30,21 @@ export default function ContentDashboard() {
   const loadContent = async () => {
     try {
       const { apiClient } = await import('@/lib/api')
-      const data = await apiClient.getContent()
-      setContent(data)
+      const response = await apiClient.get('/api/content')
+      console.log('API Response:', response)
+      setContent(response.content || [])
     } catch (error) {
       console.error('Failed to load content:', error)
+      setContent([])
     } finally {
       setLoading(false)
     }
   }
 
   const filteredContent = content.filter(item => {
+    const authorName = typeof item.author === 'string' ? item.author : item.author.username
     const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.author.toLowerCase().includes(searchTerm.toLowerCase())
+                         authorName.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesType = filterType === 'all' || item.contentType === filterType
     const matchesStatus = filterStatus === 'all' || item.status === filterStatus
     
@@ -94,6 +97,13 @@ export default function ContentDashboard() {
           <p className="text-muted-foreground">Manage your books, articles, and newsletters</p>
         </div>
         <div className="flex gap-2">
+          <button
+            onClick={loadContent}
+            className="flex items-center px-3 py-2 border border-border rounded-lg hover:bg-muted"
+            title="Refresh"
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <button
             onClick={() => router.push('/admin/create/article')}
             className="flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
@@ -183,7 +193,7 @@ export default function ContentDashboard() {
                     </span>
                   </td>
                   <td className="py-3 px-4 text-sm text-muted-foreground">
-                    {item.author}
+                    {typeof item.author === 'string' ? item.author : item.author.username}
                   </td>
                   <td className="py-3 px-4 text-sm text-muted-foreground">
                     {item.viewCount}
@@ -194,7 +204,7 @@ export default function ContentDashboard() {
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => router.push(`/content/${item.id}`)}
+                        onClick={() => router.push(`/read/${item.id}`)}
                         className="p-1 hover:bg-muted rounded"
                         title="View"
                       >
