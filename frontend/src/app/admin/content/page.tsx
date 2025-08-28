@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, Filter, Edit, Trash2, Eye, BookOpen, FileText, Mail } from 'lucide-react'
+import { Plus, Search, Edit, Trash2, Eye, BookOpen, FileText, Mail } from 'lucide-react'
 
 interface ContentItem {
   id: string
@@ -30,9 +30,9 @@ export default function ContentDashboard() {
   const loadContent = async () => {
     try {
       const { apiClient } = await import('@/lib/api')
-      const response = await apiClient.get('/api/content')
+      const response = await apiClient.getContent()
       console.log('API Response:', response)
-      setContent(response.content || [])
+      setContent(response || [])
     } catch (error) {
       console.error('Failed to load content:', error)
       setContent([])
@@ -41,7 +41,7 @@ export default function ContentDashboard() {
     }
   }
 
-  const filteredContent = content.filter(item => {
+  const filteredContent = content.filter((item: ContentItem) => {
     const authorName = typeof item.author === 'string' ? item.author : item.author.username
     const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          authorName.toLowerCase().includes(searchTerm.toLowerCase())
@@ -75,7 +75,7 @@ export default function ContentDashboard() {
     try {
       const { apiClient } = await import('@/lib/api')
       await apiClient.delete(`/api/content/${id}`)
-      setContent(prev => prev.filter(item => item.id !== id))
+      setContent((prev: ContentItem[]) => prev.filter((item: ContentItem) => item.id !== id))
     } catch (error) {
       console.error('Failed to delete content:', error)
     }
@@ -136,13 +136,13 @@ export default function ContentDashboard() {
               type="text"
               placeholder="Search content..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <select
             value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFilterType(e.target.value)}
             className="px-3 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="all">All Types</option>
@@ -152,7 +152,7 @@ export default function ContentDashboard() {
           </select>
           <select
             value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFilterStatus(e.target.value)}
             className="px-3 py-2 border border-border rounded-lg bg-background focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="all">All Status</option>
@@ -176,7 +176,7 @@ export default function ContentDashboard() {
               </tr>
             </thead>
             <tbody>
-              {filteredContent.map((item) => (
+              {filteredContent.map((item: ContentItem) => (
                 <tr key={item.id} className="border-b border-border hover:bg-muted/50">
                   <td className="py-3 px-4">
                     <div className="font-medium">{item.title}</div>
@@ -230,13 +230,13 @@ export default function ContentDashboard() {
               ))}
             </tbody>
           </table>
-
-          {filteredContent.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              No content found matching your criteria.
-            </div>
-          )}
         </div>
+
+        {filteredContent.length === 0 && (
+          <div className="text-center py-8 text-muted-foreground">
+            No content found matching your criteria.
+          </div>
+        )}
       </div>
     </div>
   )

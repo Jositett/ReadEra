@@ -74,7 +74,7 @@ async function websocketPlugin(fastify: FastifyInstance) {
 
   io.on('connection', (socket) => {
     const { userId, username } = socket.data as SocketData;
-    
+
     // Only log connections in production or for non-anonymous users
     if (process.env.NODE_ENV === 'production' || userId !== 'anonymous') {
       fastify.log.info(`User ${username} connected`);

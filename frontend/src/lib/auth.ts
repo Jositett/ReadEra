@@ -14,9 +14,17 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  isEditor: boolean;
+  isModerator: boolean;
+  canUpload: boolean;
   login: (email: string, password: string) => Promise<void>;
+  register: (data: { email: string; username: string; password: string; confirmPassword: string }) => Promise<any>;
   logout: () => void;
   setUser: (user: User) => void;
+  loginWithGoogle: () => Promise<void>;
+  loginWithGitHub: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -74,9 +82,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserState(userData);
   };
 
+  const register = async (data: { email: string; username: string; password: string; confirmPassword: string }) => {
+    const response = await apiClient.register(data);
+    const { user: userData, accessToken } = response;
+    
+    localStorage.setItem('accessToken', accessToken);
+    localStorage.setItem('user', JSON.stringify(userData));
+    apiClient.setTokens(accessToken, response.refreshToken);
+    setUserState(userData);
+    return response;
+  };
+
+  const loginWithGoogle = async () => {
+    throw new Error('Google OAuth not implemented yet');
+  };
+
+  const loginWithGitHub = async () => {
+    throw new Error('GitHub OAuth not implemented yet');
+  };
+
+  // Role checking helpers
+  const isAuthenticated = !!user;
+  const isAdmin = user?.role === 'ADMIN';
+  const isEditor = user?.role === 'EDITOR' || isAdmin;
+  const isModerator = user?.role === 'MODERATOR' || isEditor;
+  const canUpload = isAdmin; // Only admins can upload for now
+
   return React.createElement(
     AuthContext.Provider,
-    { value: { user, isLoading, login, logout, setUser } },
+    { 
+      value: { 
+        user, 
+        isLoading, 
+        isAuthenticated,
+        isAdmin,
+        isEditor,
+        isModerator,
+        canUpload,
+        login, 
+        register,
+        logout, 
+        setUser,
+        loginWithGoogle,
+        loginWithGitHub
+      } 
+    },
     children
   );
 }

@@ -17,6 +17,7 @@ export async function chapterRoutes(fastify: FastifyInstance) {
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const { contentId } = request.params as { contentId: string };
+        fastify.log.info(`[DEBUG] Get chapters request for contentId: ${contentId}, userId: ${request.user?.id}`);
 
         // First check if content exists and is accessible
         const content = await fastify.prisma.content.findUnique({
@@ -58,6 +59,7 @@ export async function chapterRoutes(fastify: FastifyInstance) {
           readingTime: Math.ceil(chapter.body.split(/\s+/).length / 200)
         }));
 
+        fastify.log.info(`[DEBUG] Found ${chapters.length} chapters for content ${contentId}`);
         return reply.send(successResponse(chaptersWithReadingTime, "Chapters retrieved successfully"));
       } catch (error: any) {
         fastify.log.error({

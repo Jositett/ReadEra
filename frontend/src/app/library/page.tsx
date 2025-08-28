@@ -54,7 +54,7 @@ export default function LibraryPage() {
           tier: tier !== 'all' ? tier.toUpperCase() : undefined,
           author: author || undefined,
         });
-        const mapped = (res.results || []).map((r: SearchHit) => ({
+        const mapped = (res || []).map((r: SearchHit) => ({
           id: r.id,
           title: r.title,
           description: r.description || '',
@@ -78,7 +78,7 @@ export default function LibraryPage() {
 
   const loadContent = async () => {
     try {
-      const response = await apiClient.get('/api/content');
+      const response = await apiClient.get('/api/content') as { content: Content[] };
       setContent(response.content || []);
     } catch (error) {
       console.error('Failed to load content:', error);

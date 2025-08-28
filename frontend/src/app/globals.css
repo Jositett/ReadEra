@@ -34,8 +34,45 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings: "rlig" 1, "calt" 1, "liga" 1, "kern" 1;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+}
+
+/* Custom Slider Styles */
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+}
+
+.slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.slider::-moz-range-thumb {
+  height: 20px;
+  width: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
+}
+
+.slider::-moz-range-thumb:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
 /* Reader themes */
@@ -57,4 +94,193 @@
 .reader-night {
   background-color: #0f0f0f;
   color: #cccccc;
+}
+
+/* Sepia theme prose styles */
+.prose-amber {
+  --tw-prose-body: #92400e;
+  --tw-prose-headings: #78350f;
+  --tw-prose-lead: #a16207;
+  --tw-prose-links: #d97706;
+  --tw-prose-bold: #78350f;
+  --tw-prose-counters: #a16207;
+  --tw-prose-bullets: #d6d3d1;
+  --tw-prose-hr: #e7e5e4;
+  --tw-prose-quotes: #78350f;
+  --tw-prose-quote-borders: #d6d3d1;
+  --tw-prose-captions: #a16207;
+  --tw-prose-code: #78350f;
+  --tw-prose-pre-code: #e7e5e4;
+  --tw-prose-pre-bg: #44403c;
+  --tw-prose-th-borders: #d6d3d1;
+  --tw-prose-td-borders: #e7e5e4;
+}
+
+/* Sepia theme specific improvements */
+.prose-amber p {
+  color: #7c2d12;
+}
+
+.prose-amber strong {
+  color: #78350f;
+  font-weight: 600;
+}
+
+.prose-amber em {
+  color: #a16207;
+  font-style: italic;
+}
+
+/* Light theme improvements */
+.prose-slate p {
+  color: #475569;
+}
+
+.prose-slate strong {
+  color: #334155;
+  font-weight: 600;
+}
+
+.prose-slate em {
+  color: #64748b;
+  font-style: italic;
+}
+
+/* Smooth transitions for theme changes */
+* {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Improved selection styles */
+::selection {
+  background-color: rgba(59, 130, 246, 0.2);
+  color: inherit;
+}
+
+.prose-amber ::selection {
+  background-color: rgba(217, 119, 6, 0.2);
+}
+
+/* Better focus indicators for accessibility */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+/* Improved button hover states */
+button {
+  transition: all 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+}
+
+/* Prose improvements for better readability */
+.prose {
+  max-width: none;
+  font-feature-settings: 'liga' 1, 'calt' 1, 'kern' 1;
+}
+
+.prose p {
+  margin-bottom: 1.5em;
+  text-align: justify;
+  hyphens: auto;
+  text-rendering: optimizeLegibility;
+}
+
+.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6 {
+  margin-top: 2.5em;
+  margin-bottom: 1.25em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.prose p:first-child {
+  margin-top: 0;
+}
+
+.prose p:last-child {
+  margin-bottom: 0;
+}
+
+/* Better reading flow */
+.prose li {
+  margin-bottom: 0.5em;
+}
+
+.prose ul, .prose ol {
+  margin-bottom: 1.5em;
+}
+
+/* Improved focus styles */
+.prose *:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.prose blockquote {
+  border-left: 4px solid #3b82f6;
+  padding-left: 1em;
+  margin: 1.5em 0;
+  font-style: italic;
+  background: rgba(59, 130, 246, 0.05);
+  border-radius: 0 8px 8px 0;
+}
+
+.prose-amber blockquote {
+  border-left: 4px solid #d97706;
+  background: rgba(217, 119, 6, 0.05);
+}
+
+.prose code {
+  background: rgba(59, 130, 246, 0.1);
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+.prose pre {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 8px;
+  padding: 1em;
+  overflow-x: auto;
+}
+
+.dark .prose pre {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.dark .prose blockquote {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.dark .prose code {
+  background: rgba(59, 130, 246, 0.2);
 }

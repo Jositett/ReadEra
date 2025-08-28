@@ -400,7 +400,10 @@ export async function contentRoutes(fastify: FastifyInstance) {
               id: true,
               title: true,
               slug: true,
+              body: true,
               order: true,
+              wordCount: true,
+              readingTime: true,
               metadata: true
             },
             orderBy: { order: 'asc' }

@@ -35,6 +35,10 @@ export function NewsletterReader({
   const [fontSize, setFontSize] = useState(16)
   const [lineHeight, setLineHeight] = useState(1.6)
   const [theme, setTheme] = useState('light')
+  const [fontFamily, setFontFamily] = useState('Inter')
+  const [fontWeight, setFontWeight] = useState('400')
+  const [textAlign, setTextAlign] = useState('left')
+  const [letterSpacing, setLetterSpacing] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [readingSpeed, setReadingSpeed] = useState(1)
@@ -183,6 +187,14 @@ export function NewsletterReader({
           setLineHeight={setLineHeight}
           theme={theme}
           setTheme={setTheme}
+          fontFamily={fontFamily}
+          setFontFamily={setFontFamily}
+          fontWeight={fontWeight}
+          setFontWeight={setFontWeight}
+          textAlign={textAlign}
+          setTextAlign={setTextAlign}
+          letterSpacing={letterSpacing}
+          setLetterSpacing={setLetterSpacing}
         />
 
         {/* Newsletter Header */}
@@ -234,7 +246,11 @@ export function NewsletterReader({
           className="prose prose-lg max-w-none dark:prose-invert newsletter-content"
           style={{
             fontSize: `${fontSize}px`,
-            lineHeight: lineHeight
+            lineHeight: lineHeight,
+            fontFamily: fontFamily,
+            fontWeight: fontWeight,
+            textAlign: textAlign as 'left' | 'center' | 'justify',
+            letterSpacing: `${letterSpacing}px`
           }}
         >
           <div dangerouslySetInnerHTML={{ __html: content }} />

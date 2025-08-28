@@ -76,6 +76,16 @@ export function useAuth() {
     }
   }, [router]);
 
+  const loginWithGoogle = useCallback(async () => {
+    // Placeholder for Google OAuth
+    throw new Error('Google OAuth not implemented yet');
+  }, []);
+
+  const loginWithGitHub = useCallback(async () => {
+    // Placeholder for GitHub OAuth
+    throw new Error('GitHub OAuth not implemented yet');
+  }, []);
+
   // Role checking helpers
   const isAdmin = user?.role === 'ADMIN';
   const isEditor = user?.role === 'EDITOR' || isAdmin;
@@ -93,6 +103,8 @@ export function useAuth() {
     login,
     register,
     logout,
+    loginWithGoogle,
+    loginWithGitHub,
   };
 }
 

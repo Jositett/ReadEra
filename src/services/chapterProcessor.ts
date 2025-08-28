@@ -68,10 +68,13 @@ export class ChapterProcessor {
         const bodyElement = chapterDoc.querySelector('body');
         const body = bodyElement?.innerHTML || chapterContent;
         
-        const slug = title
+        let slug = title
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/(^-|-$)/g, '') || `chapter-${i + 1}`;
+        
+        // Ensure unique slug by appending order number
+        slug = `${slug}-${i + 1}`;
         
         const textContent = body.replace(/<[^>]*>/g, '');
         const wordCount = textContent.split(/\s+/).filter(word => word.length > 0).length;

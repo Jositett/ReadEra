@@ -35,7 +35,7 @@ export default function ProgressPage() {
 
   const loadProgress = async () => {
     try {
-      const response = await apiClient.get('/api/progress');
+      const response = await apiClient.get('/api/progress') as { data?: { progress: ProgressData[] } };
       setProgressData(response.data?.progress || []);
     } catch (error) {
       console.error('Failed to load progress:', error);

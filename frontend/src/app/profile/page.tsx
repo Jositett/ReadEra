@@ -61,7 +61,7 @@ export default function ProfilePage() {
         }
 
         // Load user statistics
-        const statsResponse = await apiClient.get('/api/users/me/stats');
+        const statsResponse = await apiClient.get('/api/users/me/stats') as { data: any };
         const statsData = statsResponse.data;
 
         setStats({

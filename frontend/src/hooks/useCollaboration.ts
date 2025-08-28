@@ -41,7 +41,6 @@ export function useCollaboration({
 
       // Initialize socket connection
       socketRef.current = io(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000', {
-        query: { contentId, userId, userName },
         auth: { token: getAuthToken() },
         forceNew: false,
         reconnection: true,
@@ -54,7 +53,7 @@ export function useCollaboration({
     // Connection events
     socket.on('connect', () => {
       setIsConnected(true)
-      socket.emit('join-document', { contentId, userId, userName })
+      socket.emit('join-reading-session', contentId)
     })
 
     socket.on('disconnect', () => {

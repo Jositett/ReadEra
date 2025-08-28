@@ -1,14 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 
 interface ReaderSettingsProps {
   fontSize: number
-  setFontSize: (size: number) => void
+  setFontSize?: (size: number) => void
   lineHeight: number
-  setLineHeight: (height: number) => void
+  setLineHeight?: (height: number) => void
   theme: string
-  setTheme: (theme: string) => void
+  setTheme?: (theme: string) => void
+  fontFamily: string
+  setFontFamily?: (family: string) => void
+  fontWeight: string
+  setFontWeight?: (weight: string) => void
+  textAlign: string
+  setTextAlign?: (align: string) => void
+  letterSpacing: number
+  setLetterSpacing?: (spacing: number) => void
 }
 
 export function ReaderSettings({
@@ -17,15 +25,42 @@ export function ReaderSettings({
   lineHeight,
   setLineHeight,
   theme,
-  setTheme
+  setTheme,
+  fontFamily,
+  setFontFamily,
+  fontWeight,
+  setFontWeight,
+  textAlign,
+  setTextAlign,
+  letterSpacing,
+  setLetterSpacing
 }: ReaderSettingsProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const themeSaveTimerRef = useRef<number | null>(null)
+
+  // save theme to localStorage with debounce when setTheme is provided
+  const safeSetTheme = (t: string) => {
+    try {
+      setTheme?.(t)
+    } catch (e) {
+      // ignore if undefined
+    }
+    if (themeSaveTimerRef.current) window.clearTimeout(themeSaveTimerRef.current)
+    themeSaveTimerRef.current = window.setTimeout(() => {
+      try { localStorage.setItem('readerTheme', t) } catch (e) {}
+      themeSaveTimerRef.current = null
+    }, 150)
+  }
 
   return (
-    <div className="fixed top-16 right-4 z-40">
+    <div className="fixed top-40 right-6 z-50">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="bg-white dark:bg-gray-800 p-3 rounded-full shadow-lg border hover:shadow-xl transition-shadow"
+        className={`p-3 rounded-full shadow-lg border transition-all duration-200 hover:scale-105 ${
+          theme === 'dark'
+            ? 'bg-gray-800/90 border-gray-700 hover:bg-gray-700'
+            : 'bg-white/90 backdrop-blur-sm border-gray-200 hover:bg-gray-50'
+        }`}
         title="Reader Settings"
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -35,69 +70,199 @@ export function ReaderSettings({
       </button>
 
       {isOpen && (
-        <div className="absolute top-12 right-0 bg-white dark:bg-gray-800 rounded-lg shadow-lg border p-4 w-64">
-          <h3 className="font-medium mb-4">Reader Settings</h3>
-          
-          <div className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Font Size: {fontSize}px
-              </label>
-              <input
-                type="range"
-                min="12"
-                max="24"
-                value={fontSize}
-                onChange={(e) => setFontSize(Number(e.target.value))}
-                className="w-full"
-              />
+        <>
+          <div 
+            className="fixed inset-0 bg-black/20 backdrop-blur-sm" 
+            onClick={() => setIsOpen(false)}
+          />
+          <div className={`absolute top-14 right-0 rounded-xl shadow-xl border p-6 w-96 transition-all duration-200 ${
+            theme === 'dark'
+              ? 'bg-gray-800/95 border-gray-700'
+              : 'bg-white/95 backdrop-blur-sm border-gray-200'
+          }`}>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="font-semibold text-lg">Reader Settings</h3>
+              <button
+                onClick={() => setIsOpen(false)}
+                className={`p-1 rounded-lg transition-colors ${
+                  theme === 'dark' ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
+                }`}
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
             </div>
+            
+            <div className="space-y-6 max-h-96 overflow-y-auto">
+              <div>
+                <label className="block text-sm font-medium mb-3">
+                  Font Size: <span className="font-bold text-blue-600 dark:text-blue-400">{fontSize}px</span>
+                </label>
+                <input
+                  type="range"
+                  min="12"
+                  max="32"
+                  value={fontSize}
+                  onChange={(e) => setFontSize?.(Number(e.target.value))}
+                  className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>12px</span>
+                  <span>32px</span>
+                </div>
+              </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Line Height: {lineHeight}
-              </label>
-              <input
-                type="range"
-                min="1.2"
-                max="2.0"
-                step="0.1"
-                value={lineHeight}
-                onChange={(e) => setLineHeight(Number(e.target.value))}
-                className="w-full"
-              />
-            </div>
+              <div>
+                <label className="block text-sm font-medium mb-3">
+                  Line Height: <span className="font-bold text-blue-600 dark:text-blue-400">{lineHeight}</span>
+                </label>
+                <input
+                  type="range"
+                  min="1.2"
+                  max="3.0"
+                  step="0.1"
+                  value={lineHeight}
+                  onChange={(e) => setLineHeight?.(Number(e.target.value))}
+                  className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Tight</span>
+                  <span>Loose</span>
+                </div>
+              </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-2">Theme</label>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setTheme('light')}
-                  className={`px-3 py-2 rounded text-sm ${
-                    theme === 'light' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'
+              <div>
+                <label className="block text-sm font-medium mb-3">Font Family</label>
+                <select
+                  value={fontFamily}
+                  onChange={(e) => setFontFamily?.(e.target.value)}
+                  className={`w-full p-2 border rounded-lg text-sm ${
+                    theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
+                    'bg-white border-gray-300 text-gray-700'
                   }`}
                 >
-                  Light
-                </button>
-                <button
-                  onClick={() => setTheme('dark')}
-                  className={`px-3 py-2 rounded text-sm ${
-                    theme === 'dark' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700'
+                  <option value="Inter">Inter (Default)</option>
+                  <option value="Georgia">Georgia</option>
+                  <option value="Times New Roman">Times New Roman</option>
+                  <option value="Arial">Arial</option>
+                  <option value="Helvetica">Helvetica</option>
+                  <option value="Roboto">Roboto</option>
+                  <option value="Open Sans">Open Sans</option>
+                  <option value="Lora">Lora</option>
+                  <option value="Merriweather">Merriweather</option>
+                  <option value="Crimson Text">Crimson Text</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-3">Font Weight</label>
+                <select
+                  value={fontWeight}
+                  onChange={(e) => setFontWeight?.(e.target.value)}
+                  className={`w-full p-2 border rounded-lg text-sm ${
+                    theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
+                    'bg-white border-gray-300 text-gray-700'
                   }`}
                 >
-                  Dark
-                </button>
+                  <option value="300">Light (300)</option>
+                  <option value="400">Normal (400)</option>
+                  <option value="500">Medium (500)</option>
+                  <option value="600">Semi Bold (600)</option>
+                  <option value="700">Bold (700)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-3">
+                  Letter Spacing: <span className="font-bold text-blue-600 dark:text-blue-400">{letterSpacing}px</span>
+                </label>
+                <input
+                  type="range"
+                  min="-1"
+                  max="3"
+                  step="0.1"
+                  value={letterSpacing}
+                  onChange={(e) => setLetterSpacing?.(Number(e.target.value))}
+                  className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Tight</span>
+                  <span>Wide</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-3">Text Alignment</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    onClick={() => setTextAlign?.('left')}
+                    className={`p-2 rounded border text-xs ${
+                      textAlign === 'left' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
+                    }`}
+                  >
+                    Left
+                  </button>
+                  <button
+                    onClick={() => setTextAlign?.('center')}
+                    className={`p-2 rounded border text-xs ${
+                      textAlign === 'center' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
+                    }`}
+                  >
+                    Center
+                  </button>
+                  <button
+                    onClick={() => setTextAlign?.('justify')}
+                    className={`p-2 rounded border text-xs ${
+                      textAlign === 'justify' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
+                    }`}
+                  >
+                    Justify
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-3">Theme</label>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    onClick={() => safeSetTheme('light')}
+                    className={`p-3 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-1 ${
+                      theme === 'light' 
+                        ? 'border-blue-500 bg-blue-50 text-blue-700' 
+                        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+                    }`}
+                  >
+                    <div className="w-4 h-4 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full"></div>
+                    <span className="font-medium text-xs">Light</span>
+                  </button>
+                  <button
+                    onClick={() => safeSetTheme('sepia')}
+                    className={`p-3 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-1 ${
+                      theme === 'sepia' 
+                        ? 'border-amber-500 bg-amber-50 text-amber-700' 
+                        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+                    }`}
+                  >
+                    <div className="w-4 h-4 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full"></div>
+                    <span className="font-medium text-xs">Sepia</span>
+                  </button>
+                  <button
+                    onClick={() => safeSetTheme('dark')}
+                    className={`p-3 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-1 ${
+                      theme === 'dark' 
+                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' 
+                        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+                    }`}
+                  >
+                    <div className="w-4 h-4 bg-gradient-to-br from-gray-700 to-gray-900 rounded-full"></div>
+                    <span className="font-medium text-xs">Dark</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-
-          <button
-            onClick={() => setIsOpen(false)}
-            className="mt-4 w-full px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded text-sm"
-          >
-            Close
-          </button>
-        </div>
+        </>
       )}
     </div>
   )

@@ -147,7 +147,8 @@ export default function ReadPage() {
             content: content.content,
             author: content.author,
             estimatedTime: content.estimatedTime,
-            contentType: content.contentType
+            contentType: content.contentType,
+            chapters: chapters.length > 0 ? chapters : undefined
           }}
         />
       )
@@ -189,7 +190,8 @@ export default function ReadPage() {
             content: content.content,
             author: content.author,
             estimatedTime: content.estimatedTime,
-            contentType: content.contentType
+            contentType: content.contentType,
+            chapters: content.contentType === 'BOOK' && chapters.length > 0 ? chapters : undefined
           }}
         />
       )

@@ -23,7 +23,7 @@ export default function AdminUsers() {
   useEffect(() => {
     const loadUsers = async () => {
       try {
-        const response = await apiClient.get('/api/admin/users');
+        const response = await apiClient.get('/api/admin/users') as { data: User[] };
         setUsers(response.data);
       } catch (error) {
         console.error('Failed to load users:', error);

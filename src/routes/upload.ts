@@ -298,6 +298,50 @@ export async function uploadRoutes(fastify: FastifyInstance) {
           },
         });
 
+        // Process EPUB files to extract chapters
+        if (data.mimetype === 'application/epub+zip') {
+          try {
+            const chapterProcessor = new ChapterProcessor(fastify.prisma);
+            const chapters = await chapterProcessor.processEPUBChapters(fileBuffer);
+            
+            if (chapters.length > 0) {
+              await chapterProcessor.createChaptersFromContent(content.id, chapters);
+              
+              // Update content with chapter info
+              const totalWords = chapters.reduce((sum, ch) => sum + ch.wordCount, 0);
+              const totalReadingTime = chapters.reduce((sum, ch) => sum + ch.readingTime, 0);
+              
+              await fastify.prisma.content.update({
+                where: { id: content.id },
+                data: {
+                  content: `This book contains ${chapters.length} chapters.`,
+                  estimatedTime: totalReadingTime,
+                  metadata: {
+                    ...content.metadata,
+                    chaptersCount: chapters.length,
+                    totalWords,
+                    processed: true
+                  }
+                }
+              });
+              
+              fastify.log.info({
+                msg: "EPUB chapters processed successfully",
+                contentId: content.id,
+                chaptersCount: chapters.length,
+                totalWords,
+                totalReadingTime
+              });
+            }
+          } catch (error: any) {
+            fastify.log.error({
+              msg: "Failed to process EPUB chapters",
+              contentId: content.id,
+              error: error.message
+            });
+          }
+        }
+
         fastify.log.info({
           msg: "Content uploaded successfully",
           contentId: content.id,

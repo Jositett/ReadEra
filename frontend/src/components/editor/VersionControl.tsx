@@ -31,7 +31,7 @@ export function VersionControl({ contentId, onRestore }: VersionControlProps) {
   const loadVersions = async () => {
     try {
       const { apiClient } = await import('@/lib/api')
-      const data = await apiClient.get(`/api/content/${contentId}/versions`)
+      const data = await apiClient.get(`/api/content/${contentId}/versions`) as { versions: Version[] }
       setVersions(data.versions || [])
     } catch (error) {
       console.error('Failed to load versions:', error)

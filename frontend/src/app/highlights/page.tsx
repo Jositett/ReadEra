@@ -37,7 +37,7 @@ export default function HighlightsPage() {
 
   const loadHighlights = async () => {
     try {
-      const response = await apiClient.get('/api/highlights');
+      const response = await apiClient.get('/api/highlights') as { data?: { highlights: Highlight[] } };
       setHighlights(response.data?.highlights || []);
     } catch (error) {
       console.error('Failed to load highlights:', error);

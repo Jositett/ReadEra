@@ -83,7 +83,7 @@ export function UniversalEditor({ contentId, contentType, mode }: UniversalEdito
       const { apiClient } = await import('@/lib/api')
       
       if (mode === 'create') {
-        const result = await apiClient.post('/api/content', data)
+        const result = await apiClient.post('/api/content', data) as { data: { id: string } }
         router.push(`/admin/edit/${result.data.id}`)
       } else {
         await apiClient.put(`/api/content/${contentId}`, data)
@@ -127,7 +127,7 @@ export function UniversalEditor({ contentId, contentType, mode }: UniversalEdito
     try {
       const { apiClient } = await import('@/lib/api')
       await apiClient.put(`/api/content/${contentId}`, { status, ...options })
-      setContent(prev => ({ ...prev, status }))
+      setContent((prev: any) => ({ ...prev, status }))
       await createVersion(`Status changed to ${status}`)
     } catch (error) {
       console.error('Failed to update status:', error)

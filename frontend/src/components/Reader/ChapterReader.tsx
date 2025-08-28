@@ -38,6 +38,10 @@ export function ChapterReader({
   const [fontSize, setFontSize] = useState(16)
   const [lineHeight, setLineHeight] = useState(1.6)
   const [theme, setTheme] = useState('light')
+  const [fontFamily, setFontFamily] = useState('Inter')
+  const [fontWeight, setFontWeight] = useState('400')
+  const [textAlign, setTextAlign] = useState('left')
+  const [letterSpacing, setLetterSpacing] = useState(0)
   const [showTOC, setShowTOC] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
@@ -239,6 +243,14 @@ export function ChapterReader({
           setLineHeight={setLineHeight}
           theme={theme}
           setTheme={setTheme}
+          fontFamily={fontFamily}
+          setFontFamily={setFontFamily}
+          fontWeight={fontWeight}
+          setFontWeight={setFontWeight}
+          textAlign={textAlign}
+          setTextAlign={setTextAlign}
+          letterSpacing={letterSpacing}
+          setLetterSpacing={setLetterSpacing}
         />
 
         {/* Chapter Header */}
@@ -263,7 +275,11 @@ export function ChapterReader({
           className="prose max-w-none dark:prose-invert"
           style={{
             fontSize: `${fontSize}px`,
-            lineHeight: lineHeight
+            lineHeight: lineHeight,
+            fontFamily: fontFamily,
+            fontWeight: fontWeight,
+            textAlign: textAlign as 'left' | 'center' | 'justify',
+            letterSpacing: `${letterSpacing}px`
           }}
         >
           <div dangerouslySetInnerHTML={{ __html: currentChapter.body }} />

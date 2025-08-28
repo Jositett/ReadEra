@@ -304,9 +304,17 @@ class ApiClient {
     return this.request(endpoint, { method: 'DELETE' });
   }
 
+  async patch(endpoint: string, data?: any) {
+    return this.request(endpoint, {
+      method: 'PATCH',
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  }
+
   // Chapter management
   async getChaptersByContent(contentId: string) {
     const response = await this.request<{ success: boolean; data: any[] }>(`/api/chapters/content/${contentId}`);
+    console.log('[DEBUG] Chapters response:', response);
     return response.data;
   }
 
