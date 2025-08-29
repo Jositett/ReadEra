@@ -284,3 +284,13 @@ button:active:not(:disabled) {
 .dark .prose code {
   background: rgba(59, 130, 246, 0.2);
 }
+@keyframes fade-in-out {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.animate-fade-in-out {
+  animation: fade-in-out 3s ease-in-out;
+}

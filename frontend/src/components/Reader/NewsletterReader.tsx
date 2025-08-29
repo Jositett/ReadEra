@@ -39,6 +39,7 @@ export function NewsletterReader({
   const [fontWeight, setFontWeight] = useState('400')
   const [textAlign, setTextAlign] = useState('left')
   const [letterSpacing, setLetterSpacing] = useState(0)
+  const [margin, setMargin] = useState(10)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [readingSpeed, setReadingSpeed] = useState(1)
@@ -195,6 +196,8 @@ export function NewsletterReader({
           setTextAlign={setTextAlign}
           letterSpacing={letterSpacing}
           setLetterSpacing={setLetterSpacing}
+          margin={margin}
+          setMargin={setMargin}
         />
 
         {/* Newsletter Header */}

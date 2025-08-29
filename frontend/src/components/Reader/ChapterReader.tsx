@@ -42,6 +42,7 @@ export function ChapterReader({
   const [fontWeight, setFontWeight] = useState('400')
   const [textAlign, setTextAlign] = useState('left')
   const [letterSpacing, setLetterSpacing] = useState(0)
+  const [margin, setMargin] = useState(10)
   const [showTOC, setShowTOC] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
@@ -251,6 +252,8 @@ export function ChapterReader({
           setTextAlign={setTextAlign}
           letterSpacing={letterSpacing}
           setLetterSpacing={setLetterSpacing}
+          margin={margin}
+          setMargin={setMargin}
         />
 
         {/* Chapter Header */}

@@ -1,4 +1,4 @@
-import ePub from 'epubjs'
+// import ePub from 'epubjs/lib/index.js'
 
 export interface EPUBMetadata {
   title: string
@@ -30,6 +30,8 @@ export interface ProcessedEPUB {
 
 export class EnhancedEPUBProcessor {
   async processEPUB(file: File): Promise<ProcessedEPUB> {
+    throw new Error('EPUB processing temporarily disabled')
+    /*
     try {
       const arrayBuffer = await file.arrayBuffer()
       const book = ePub(arrayBuffer)
@@ -52,6 +54,7 @@ export class EnhancedEPUBProcessor {
       console.error('Error processing EPUB:', error)
       throw new Error('Failed to process EPUB file')
     }
+    */
   }
 
   private async extractMetadata(book: any): Promise<EPUBMetadata> {

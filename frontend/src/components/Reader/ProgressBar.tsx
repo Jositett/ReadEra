@@ -23,7 +23,7 @@ export function ProgressBar({ progress }: ProgressBarProps) {
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Reading Progress</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-sm font-bold text-blue-600 dark:text-blue-400">{Math.round(progress)}%</span>
+          <span className="text-sm font-bold text-blue-600 dark:text-blue-400 contrast-more:font-extrabold">{Math.round(progress)}%</span>
           <div className="w-12 h-2 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
             <div 
               className="h-full bg-gradient-to-r from-blue-500 to-purple-600 transition-all duration-300"

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import React, { useState, useRef, useCallback, memo } from 'react'
+import { useFocusManagement, useAnnouncer, generateAriaLabel } from '@/hooks/useAccessibility'
 
 interface ReaderSettingsProps {
   fontSize: number
@@ -17,9 +18,53 @@ interface ReaderSettingsProps {
   setTextAlign?: (align: string) => void
   letterSpacing: number
   setLetterSpacing?: (spacing: number) => void
+  margin: number
+  setMargin?: (margin: number) => void
 }
 
-export function ReaderSettings({
+// Memoized theme button for better performance
+const ThemeButton = memo<{
+  themeName: string;
+  isSelected: boolean;
+  color: string;
+  bgColor: string;
+  onClick: () => void;
+}>(({ themeName, isSelected, color, bgColor, onClick }) => (
+  <button
+    onClick={onClick}
+    className={`p-3 rounded-lg border-2 transition-all duration-300 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 flex flex-col items-center gap-1 group ${
+      isSelected
+        ? 'border-blue-500 bg-blue-50 text-blue-700'
+        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
+    }`}
+  >
+    <div className={`w-4 h-4 rounded-full shadow-md ${bgColor}`}></div>
+    <span className="font-medium text-xs">{themeName}</span>
+  </button>
+))
+
+ThemeButton.displayName = 'ThemeButton'
+
+// Memoized alignment button
+const AlignmentButton = memo<{
+  align: string;
+  label: string;
+  isSelected: boolean;
+  onClick: () => void;
+}>(({ align, label, isSelected, onClick }) => (
+  <button
+    onClick={onClick}
+    className={`p-2 rounded border text-xs transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60 ${
+      isSelected ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
+    }`}
+  >
+    {label}
+  </button>
+))
+
+AlignmentButton.displayName = 'AlignmentButton'
+
+export const ReaderSettings = memo<ReaderSettingsProps>(({
   fontSize,
   setFontSize,
   lineHeight,
@@ -33,13 +78,22 @@ export function ReaderSettings({
   textAlign,
   setTextAlign,
   letterSpacing,
-  setLetterSpacing
-}: ReaderSettingsProps) {
+  setLetterSpacing,
+  margin,
+  setMargin
+}) => {
   const [isOpen, setIsOpen] = useState(false)
   const themeSaveTimerRef = useRef<number | null>(null)
 
-  // save theme to localStorage with debounce when setTheme is provided
-  const safeSetTheme = (t: string) => {
+  // Debounced theme update with improved performance
+// Accessibility hooks
+const { announce } = useAnnouncer()
+const settingsRef = useRef<HTMLDivElement>(null)
+const { containerRef } = useFocusManagement({
+  initialFocusRef: settingsRef,
+  trapFocus: isOpen
+})
+  const safeSetTheme = useCallback((t: string) => {
     try {
       setTheme?.(t)
     } catch (e) {
@@ -50,13 +104,21 @@ export function ReaderSettings({
       try { localStorage.setItem('readerTheme', t) } catch (e) {}
       themeSaveTimerRef.current = null
     }, 150)
-  }
+  }, [setTheme])
+
+  const handleThemeSelect = useCallback((themeValue: string) => {
+    safeSetTheme(themeValue)
+  }, [safeSetTheme])
+
+  const handleAlignmentSelect = useCallback((alignValue: string) => {
+    setTextAlign?.(alignValue)
+  }, [setTextAlign])
 
   return (
-    <div className="fixed top-40 right-6 z-50">
+    <div className="fixed top-40 right-6 z-50 md:bottom-6 md:left-6 md:top-auto">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`p-3 rounded-full shadow-lg border transition-all duration-200 hover:scale-105 ${
+        className={`p-3 rounded-full shadow-lg border transition-all duration-200 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 hover:shadow-xl ${
           theme === 'dark'
             ? 'bg-gray-800/90 border-gray-700 hover:bg-gray-700'
             : 'bg-white/90 backdrop-blur-sm border-gray-200 hover:bg-gray-50'
@@ -71,11 +133,11 @@ export function ReaderSettings({
 
       {isOpen && (
         <>
-          <div 
-            className="fixed inset-0 bg-black/20 backdrop-blur-sm" 
+          <div
+            className="fixed inset-0 bg-black/20 backdrop-blur-sm"
             onClick={() => setIsOpen(false)}
           />
-          <div className={`absolute top-14 right-0 rounded-xl shadow-xl border p-6 w-96 transition-all duration-200 ${
+          <div className={`absolute top-14 right-0 rounded-xl shadow-xl border p-6 w-96 max-w-sm transition-all duration-200 ${
             theme === 'dark'
               ? 'bg-gray-800/95 border-gray-700'
               : 'bg-white/95 backdrop-blur-sm border-gray-200'
@@ -93,7 +155,7 @@ export function ReaderSettings({
                 </svg>
               </button>
             </div>
-            
+
             <div className="space-y-6 max-h-96 overflow-y-auto">
               <div>
                 <label className="block text-sm font-medium mb-3">
@@ -191,73 +253,73 @@ export function ReaderSettings({
                   <span>Wide</span>
                 </div>
               </div>
+              <div>
+                <label className="block text-sm font-medium mb-3">
+                  Margin: <span className="font-bold text-blue-600 dark:text-blue-400">{(margin * 10).toFixed(0)}px</span>
+                </label>
+                <input
+                  type="range"
+                  min="0"
+                  max="5"
+                  step="0.5"
+                  value={margin}
+                  onChange={(e) => setMargin?.(Number(e.target.value))}
+                  className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+                />
+                <div className="flex justify-between text-xs text-gray-500 mt-1">
+                  <span>Narrow</span>
+                  <span>Wide</span>
+                </div>
+              </div>
 
               <div>
                 <label className="block text-sm font-medium mb-3">Text Alignment</label>
                 <div className="grid grid-cols-3 gap-2">
-                  <button
-                    onClick={() => setTextAlign?.('left')}
-                    className={`p-2 rounded border text-xs ${
-                      textAlign === 'left' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
-                    }`}
-                  >
-                    Left
-                  </button>
-                  <button
-                    onClick={() => setTextAlign?.('center')}
-                    className={`p-2 rounded border text-xs ${
-                      textAlign === 'center' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
-                    }`}
-                  >
-                    Center
-                  </button>
-                  <button
-                    onClick={() => setTextAlign?.('justify')}
-                    className={`p-2 rounded border text-xs ${
-                      textAlign === 'justify' ? 'border-blue-500 bg-blue-50 text-blue-700' : 'border-gray-300'
-                    }`}
-                  >
-                    Justify
-                  </button>
+                  <AlignmentButton
+                    align="left"
+                    label="Left"
+                    isSelected={textAlign === 'left'}
+                    onClick={() => handleAlignmentSelect('left')}
+                  />
+                  <AlignmentButton
+                    align="center"
+                    label="Center"
+                    isSelected={textAlign === 'center'}
+                    onClick={() => handleAlignmentSelect('center')}
+                  />
+                  <AlignmentButton
+                    align="justify"
+                    label="Justify"
+                    isSelected={textAlign === 'justify'}
+                    onClick={() => handleAlignmentSelect('justify')}
+                  />
                 </div>
               </div>
 
               <div>
                 <label className="block text-sm font-medium mb-3">Theme</label>
                 <div className="grid grid-cols-3 gap-2">
-                  <button
-                    onClick={() => safeSetTheme('light')}
-                    className={`p-3 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-1 ${
-                      theme === 'light' 
-                        ? 'border-blue-500 bg-blue-50 text-blue-700' 
-                        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
-                    }`}
-                  >
-                    <div className="w-4 h-4 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-full"></div>
-                    <span className="font-medium text-xs">Light</span>
-                  </button>
-                  <button
-                    onClick={() => safeSetTheme('sepia')}
-                    className={`p-3 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-1 ${
-                      theme === 'sepia' 
-                        ? 'border-amber-500 bg-amber-50 text-amber-700' 
-                        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
-                    }`}
-                  >
-                    <div className="w-4 h-4 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full"></div>
-                    <span className="font-medium text-xs">Sepia</span>
-                  </button>
-                  <button
-                    onClick={() => safeSetTheme('dark')}
-                    className={`p-3 rounded-lg border-2 transition-all duration-200 flex flex-col items-center gap-1 ${
-                      theme === 'dark' 
-                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400' 
-                        : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
-                    }`}
-                  >
-                    <div className="w-4 h-4 bg-gradient-to-br from-gray-700 to-gray-900 rounded-full"></div>
-                    <span className="font-medium text-xs">Dark</span>
-                  </button>
+                  <ThemeButton
+                    themeName="Light"
+                    isSelected={theme === 'light'}
+                    color="text-blue-700"
+                    bgColor="bg-white"
+                    onClick={() => handleThemeSelect('light')}
+                  />
+                  <ThemeButton
+                    themeName="Sepia"
+                    isSelected={theme === 'sepia'}
+                    color="text-amber-700"
+                    bgColor="bg-amber-100"
+                    onClick={() => handleThemeSelect('sepia')}
+                  />
+                  <ThemeButton
+                    themeName="Dark"
+                    isSelected={theme === 'dark'}
+                    color="text-blue-700 dark:text-blue-400"
+                    bgColor="bg-gray-800"
+                    onClick={() => handleThemeSelect('dark')}
+                  />
                 </div>
               </div>
             </div>
@@ -266,4 +328,6 @@ export function ReaderSettings({
       )}
     </div>
   )
-}
+})
+
+ReaderSettings.displayName = 'ReaderSettings'
