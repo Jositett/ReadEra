@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { Calendar, Clock, User, BookOpen, FileText, Mail, Eye, Tag } from 'lucide-react'
 import { GenericCover } from '@/components/Landing/GenericCovers'
+import { apiClient } from '@/lib/api'
 
 interface ContentData {
   id: string
@@ -31,6 +32,7 @@ export default function ContentDetailsPage() {
   const { user } = useAuth()
   const [content, setContent] = useState<ContentData | null>(null)
   const [chapters, setChapters] = useState<any[]>([])
+  const [progress, setProgress] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -54,6 +56,15 @@ export default function ContentDetailsPage() {
           console.error('Failed to load chapters:', chaptersError)
           setChapters([])
         }
+      }
+      
+      // Load reading progress
+      try {
+        const progressData = await apiClient.getReadingProgress(params.id as string)
+        setProgress(progressData?.progress || 0)
+      } catch (progressError) {
+        console.error('Failed to load progress:', progressError)
+        setProgress(0)
       }
     } catch (error) {
       console.error('Failed to load content:', error)
@@ -197,6 +208,24 @@ export default function ContentDetailsPage() {
             </div>
           </div>
 
+          {/* Progress Section */}
+          {progress > 0 && (
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
+              <div className="mb-4">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Reading Progress</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">{Math.round(progress)}%</span>
+                </div>
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div 
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Action Buttons */}
           <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
             <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -205,7 +234,7 @@ export default function ContentDetailsPage() {
                 className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium"
               >
                 <BookOpen className="w-4 h-4" />
-                Start Reading
+                {progress > 0 ? 'Continue Reading' : 'Start Reading'}
               </button>
               
               {content.contentType === 'BOOK' && chapters.length > 0 && (

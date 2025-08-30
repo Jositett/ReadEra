@@ -3,17 +3,35 @@ import { apiClient } from '@/lib/api'
 
 export function useReadingProgress(contentId: string) {
   const [progress, setProgress] = useState(0)
+  const [chapterProgress, setChapterProgress] = useState(0)
+  const [currentChapter, setCurrentChapter] = useState(0)
   const [timeSpent, setTimeSpent] = useState(0)
   const [startTime, setStartTime] = useState<number | null>(null)
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const lastSavedProgressRef = useRef(0)
 
   // Load initial progress
   useEffect(() => {
     const loadProgress = async () => {
       try {
+        // Load from localStorage first
+        const localKey = `reading-progress-${contentId}`
+        const localData = localStorage.getItem(localKey)
+        if (localData) {
+          const parsed = JSON.parse(localData)
+          setProgress(parsed.bookProgress || 0)
+          setChapterProgress(parsed.chapterProgress || 0)
+          setCurrentChapter(parsed.currentChapter || 0)
+          lastSavedProgressRef.current = parsed.bookProgress || 0
+        }
+        
+        // Load from API
         const data = await apiClient.getReadingProgress(contentId)
+        if (data && data.progress > lastSavedProgressRef.current) {
+          setProgress(data.progress)
+          lastSavedProgressRef.current = data.progress
+        }
         if (data) {
-          setProgress(data.progress || 0)
           setTimeSpent(data.timeSpent || 0)
         }
       } catch (error) {
@@ -27,32 +45,55 @@ export function useReadingProgress(contentId: string) {
     }
   }, [contentId])
 
-  const updateProgress = useCallback(async (newProgress: number) => {
-    setProgress(newProgress)
+  const updateLocalProgress = useCallback((bookProgress: number, chapterProg: number, chapter: number) => {
+    setProgress(bookProgress)
+    setChapterProgress(chapterProg)
+    setCurrentChapter(chapter)
     
-    // Calculate time spent
-    const currentTime = Date.now()
-    const sessionTime = startTime ? Math.floor((currentTime - startTime) / 1000) : 0
-    const totalTime = timeSpent + sessionTime
-    
-    // Debounce API calls to prevent race conditions
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current)
+    // Save to localStorage immediately
+    const localKey = `reading-progress-${contentId}`
+    const progressData = {
+      bookProgress,
+      chapterProgress: chapterProg,
+      currentChapter: chapter,
+      timestamp: Date.now()
     }
+    localStorage.setItem(localKey, JSON.stringify(progressData))
+  }, [contentId])
+
+  const saveToAPI = useCallback(async (bookProgress: number) => {
+    if (Math.abs(bookProgress - lastSavedProgressRef.current) < 1) return
     
-    timeoutRef.current = setTimeout(async () => {
-      try {
-        await apiClient.updateReadingProgress(contentId, {
-          progress: newProgress,
-          timeSpent: totalTime
-        })
-        setTimeSpent(totalTime)
-        setStartTime(currentTime)
-      } catch (error) {
-        console.warn('Failed to update reading progress:', error)
-      }
-    }, 1000) // Debounce for 1 second
+    try {
+      const currentTime = Date.now()
+      const sessionTime = startTime ? Math.floor((currentTime - startTime) / 1000) : 0
+      const totalTime = timeSpent + sessionTime
+      
+      await apiClient.updateReadingProgress(contentId, {
+        progress: bookProgress,
+        timeSpent: totalTime
+      })
+      
+      lastSavedProgressRef.current = bookProgress
+      setTimeSpent(totalTime)
+      setStartTime(currentTime)
+    } catch (error) {
+      console.warn('Failed to save reading progress:', error)
+    }
   }, [contentId, startTime, timeSpent])
 
-  return { progress, updateProgress, timeSpent }
+  const updateProgress = useCallback((newProgress: number) => {
+    setProgress(newProgress)
+    updateLocalProgress(newProgress, chapterProgress, currentChapter)
+  }, [updateLocalProgress, chapterProgress, currentChapter])
+
+  return { 
+    progress, 
+    chapterProgress, 
+    currentChapter,
+    updateProgress, 
+    updateLocalProgress,
+    saveToAPI,
+    timeSpent 
+  }
 }

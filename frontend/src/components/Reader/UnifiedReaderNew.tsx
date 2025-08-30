@@ -31,11 +31,18 @@ interface UnifiedReaderProps {
 }
 
 export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
-  const { progress, updateProgress } = useReadingProgress(content.id)
+  const { 
+    progress, 
+    chapterProgress: hookChapterProgress, 
+    currentChapter: hookCurrentChapter,
+    updateLocalProgress,
+    saveToAPI
+  } = useReadingProgress(content.id)
   const { theme, setTheme, typography, updateTypography } = useReaderState()
   
   // Chapter and TTS state
   const [currentChapter, setCurrentChapter] = useState(0)
+  const [chapterProgress, setChapterProgress] = useState(0)
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
@@ -65,7 +72,18 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       const scrollTop = window.scrollY
       const docHeight = document.body.scrollHeight - window.innerHeight
       const scrollPercent = docHeight > 0 ? Math.min((scrollTop / docHeight) * 100, 100) : 0
-      updateProgress(scrollPercent)
+      
+      // Update chapter progress for current chapter
+      setChapterProgress(scrollPercent)
+      
+      // Calculate overall book progress if we have chapters
+      if (chapters.length > 0) {
+        const chapterWeight = 100 / chapters.length
+        const bookProgress = (currentChapter * chapterWeight) + (scrollPercent * chapterWeight / 100)
+        updateLocalProgress(Math.min(bookProgress, 100), scrollPercent, currentChapter)
+      } else {
+        updateLocalProgress(scrollPercent, scrollPercent, 0)
+      }
     }
 
     const handleSelection = () => {
@@ -87,7 +105,20 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       window.removeEventListener('scroll', handleScroll)
       document.removeEventListener('mouseup', handleSelection)
     }
-  }, [updateProgress])
+  }, [updateLocalProgress])
+
+  // Save to API on unmount
+  useEffect(() => {
+    return () => {
+      if (chapters.length > 0) {
+        const chapterWeight = 100 / chapters.length
+        const finalProgress = (currentChapter * chapterWeight) + (chapterProgress * chapterWeight / 100)
+        saveToAPI(finalProgress)
+      } else {
+        saveToAPI(progress)
+      }
+    }
+  }, [chapters.length, currentChapter, chapterProgress, progress, saveToAPI])
 
   // TTS functionality
   const toggleTTS = useCallback(() => {
@@ -127,10 +158,25 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
   const navigateToChapter = useCallback((newChapter: number) => {
     speechSynthesis.cancel()
     setIsPlaying(false)
+    
+    // Save current progress to API before changing chapter
+    if (chapters.length > 0) {
+      const chapterWeight = 100 / chapters.length
+      const currentBookProgress = (currentChapter * chapterWeight) + (chapterProgress * chapterWeight / 100)
+      saveToAPI(currentBookProgress)
+    }
+    
     setCurrentChapter(newChapter)
+    setChapterProgress(0)
     window.scrollTo({ top: 0, behavior: 'smooth' })
-    updateProgress(0)
-  }, [updateProgress])
+    
+    // Update book progress based on new chapter
+    if (chapters.length > 0) {
+      const chapterWeight = 100 / chapters.length
+      const bookProgress = newChapter * chapterWeight
+      updateLocalProgress(bookProgress, 0, newChapter)
+    }
+  }, [chapters.length, currentChapter, chapterProgress, saveToAPI, updateLocalProgress])
 
   // Memoized reading content
   const readingContent = useMemo(() => ({
@@ -198,6 +244,8 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       title={content.title}
       author={content.author}
       progress={progress}
+      chapterProgress={chapterProgress}
+      showChapterProgress={chapters.length > 0}
       theme={theme}
       setTheme={setTheme}
       typography={typography}
