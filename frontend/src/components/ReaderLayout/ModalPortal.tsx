@@ -7,9 +7,10 @@ interface ModalPortalProps {
   children: React.ReactNode
   isOpen: boolean
   onClose: () => void
+  wrapperClassName?: string
 }
 
-export function ModalPortal({ children, isOpen, onClose }: ModalPortalProps) {
+export function ModalPortal({ children, isOpen, onClose, wrapperClassName }: ModalPortalProps) {
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -32,9 +33,9 @@ export function ModalPortal({ children, isOpen, onClose }: ModalPortalProps) {
   if (!mounted || !isOpen) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 ${wrapperClassName ?? ''}`}>
       <div 
-        className="fixed inset-0 bg-black/20 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/10 backdrop-blur-sm"
         onClick={onClose}
       />
       <div className="relative z-10 w-full max-w-md">

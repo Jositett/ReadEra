@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useCallback, memo } from 'react'
+import { useTheme } from '@/components/ThemeProvider'
 import { apiClient } from '@/lib/api'
 
 interface HighlightToolProps {
@@ -27,19 +28,19 @@ const ColorButton = memo<{color: typeof HIGHLIGHT_COLORS[0], selectedColor: stri
 }) => (
   <button
     onClick={() => onSelect(color.value)}
-    className={`w-6 h-6 rounded border-2 transition-colors hover:scale-110 ${
-      selectedColor === color.value ? 'border-gray-800' : 'border-gray-300'
+    className={`reader-button w-6 h-6 p-0 border-2 flex items-center justify-center transition-transform hover:scale-110 ${
+      selectedColor === color.value ? 'border-current' : 'border-opacity-50'
     }`}
     title={color.name}
   >
-    <div className={`w-full h-full rounded ${color.class}`} />
+    <div className={`w-5 h-5 rounded ${color.class}`} />
   </button>
 ))
 
 ColorButton.displayName = 'ColorButton'
 
 // Main HighlightTool component with optimizations
-export const HighlightTool = memo<HighlightToolProps>(({
+export const HighlightTool = memo<HighlightToolProps>(({ 
   text,
   contentId,
   position,
@@ -49,6 +50,8 @@ export const HighlightTool = memo<HighlightToolProps>(({
   const [selectedColor, setSelectedColor] = useState('yellow')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
+  const { readerTheme } = useTheme()
+  const isDark = readerTheme === 'dark'
 
   const handleSaveHighlight = useCallback(async () => {
     setSaving(true)
@@ -83,17 +86,23 @@ export const HighlightTool = memo<HighlightToolProps>(({
     setSelectedColor(color)
   }, [])
 
+  const containerClass = `fixed z-50 rounded-xl shadow-2xl border p-4 w-80 transition-all duration-200 animate-in slide-in-from-top-2 fade-in reader-content-bg`
+  const labelClass = `mb-2 text-sm`
+  const selectedClass = `text-sm p-2 rounded max-h-20 overflow-y-auto reader-input`
+  const cancelBtnClass = `px-3 py-2 rounded-md text-sm transition-all duration-200 reader-button`
+  const saveBtnClass = `flex-1 px-3 py-2 rounded-md text-sm reader-button-primary`
+
   return (
     <div
-      className="fixed z-50 bg-white dark:bg-gray-800 rounded-xl shadow-2xl border p-4 w-80 transition-all duration-200 animate-in slide-in-from-top-2 fade-in"
+      className={containerClass}
       style={{
         left: Math.min(position.x, window.innerWidth - 320),
         top: position.y - 10
       }}
     >
       <div className="mb-3">
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">Selected text:</p>
-        <p className="text-sm bg-gray-100 dark:bg-gray-700 p-2 rounded max-h-20 overflow-y-auto">
+        <p className={labelClass}>Selected text:</p>
+        <p className={selectedClass}>
           "{text}"
         </p>
       </div>
@@ -119,7 +128,7 @@ export const HighlightTool = memo<HighlightToolProps>(({
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          className="w-full px-3 py-2 border rounded-md text-sm resize-none transition-all duration-200 focus:ring-2 focus:ring-blue-500/60 focus:outline-none hover:border-blue-400"
+          className="w-full px-3 py-2 border rounded-md text-sm resize-none transition-all duration-200 focus:outline-none reader-input"
           rows={2}
           placeholder="Add a note to this highlight..."
         />
@@ -129,13 +138,13 @@ export const HighlightTool = memo<HighlightToolProps>(({
         <button
           onClick={handleSaveHighlight}
           disabled={saving}
-          className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-md text-sm hover:bg-blue-700 active:bg-blue-800 disabled:opacity-50 transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60"
+          className={saveBtnClass}
         >
           {saving ? 'Saving...' : 'Save Highlight'}
         </button>
         <button
           onClick={onHighlight}
-          className="px-3 py-2 border rounded-md text-sm hover:bg-gray-50 active:bg-gray-100 transition-all duration-200 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-gray-500/60"
+          className={cancelBtnClass}
         >
           Cancel
         </button>

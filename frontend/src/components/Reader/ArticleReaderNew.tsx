@@ -28,6 +28,7 @@ export function ArticleReaderNew({
 }: ArticleReaderProps) {
   const { progress, updateProgress } = useReadingProgress(contentId)
   const { theme, setTheme, typography, updateTypography } = useReaderState()
+  const isDark = theme === 'dark'
   
   const [selectedText, setSelectedText] = useState('')
   const [selectionPosition, setSelectionPosition] = useState({ x: 0, y: 0 })
@@ -110,7 +111,7 @@ export function ArticleReaderNew({
     <div className="flex items-center gap-2">
       <button
         onClick={toggleBookmark}
-        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+        className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
         title={isBookmarked ? "Remove Bookmark" : "Bookmark Article"}
       >
         {isBookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -118,7 +119,7 @@ export function ArticleReaderNew({
 
       <button
         onClick={shareArticle}
-        className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+        className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
         title="Share Article"
       >
         <Share2 className="w-4 h-4" />
@@ -133,7 +134,7 @@ export function ArticleReaderNew({
       <div className="flex items-center gap-2">
         <button
           onClick={toggleTTS}
-          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
           title={isPlaying ? "Pause Reading" : "Start Reading"}
         >
           {isPlaying ? (
@@ -179,7 +180,7 @@ export function ArticleReaderNew({
       <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-96">
         {/* Article Header */}
         <header className="mb-8">
-          <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-6">
+          <div className={`flex items-center gap-4 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'} mb-6`}>
             <span>{estimatedTime} min read</span>
             <span>•</span>
             <span>{Math.round(progress)}% complete</span>
@@ -197,7 +198,7 @@ export function ArticleReaderNew({
               {tags.map((tag, index) => (
                 <span
                   key={index}
-                  className="px-3 py-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-full text-sm"
+                  className={`px-3 py-1 rounded-full text-sm ${isDark ? 'bg-gray-800 text-gray-300' : 'bg-gray-100 text-gray-700'}`}
                 >
                   {tag}
                 </span>
@@ -208,7 +209,7 @@ export function ArticleReaderNew({
 
         {/* Article Content */}
         <article
-          className="prose prose-lg max-w-none dark:prose-invert mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm"
+          className={`prose prose-lg max-w-none mb-8 p-6 rounded-xl shadow-sm border backdrop-blur-sm ${isDark ? 'prose-invert bg-gray-800/50' : 'bg-white/70'}`}
           style={{
             fontSize: `${typography.fontSize}px`,
             lineHeight: typography.lineHeight,

@@ -32,6 +32,7 @@ export function NewsletterReaderNew({
 }: NewsletterReaderProps) {
   const { progress, updateProgress } = useReadingProgress(contentId)
   const { theme, setTheme, typography, updateTypography } = useReaderState()
+  const isDark = theme === 'dark'
   
   const [selectedText, setSelectedText] = useState('')
   const [selectionPosition, setSelectionPosition] = useState({ x: 0, y: 0 })
@@ -94,7 +95,7 @@ export function NewsletterReaderNew({
       href={subscribeUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-2 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors"
+      className="flex items-center gap-2 px-3 py-1 reader-button-primary text-sm rounded-lg transition-colors"
     >
       <Mail className="w-3 h-3" />
       Subscribe
@@ -106,13 +107,13 @@ export function NewsletterReaderNew({
   const ttsControls = (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <Mail className="w-5 h-5 text-blue-600" />
+        <Mail className="w-5 h-5 text-current" />
         <div>
-          <div className="font-medium text-sm">
+            <div className="font-medium text-sm">
             {newsletterName || 'Newsletter'}
             {issueNumber && ` #${issueNumber}`}
           </div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">
+          <div className={`${isDark ? 'text-gray-400' : 'text-gray-500'} text-xs`}>
             {new Date(publishedAt).toLocaleDateString()}
           </div>
         </div>
@@ -120,7 +121,7 @@ export function NewsletterReaderNew({
       <div className="flex items-center gap-2">
         <button
           onClick={toggleTTS}
-          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
           title={isPlaying ? "Pause Reading" : "Start Reading"}
         >
           {isPlaying ? (
@@ -167,17 +168,17 @@ export function NewsletterReaderNew({
         {/* Newsletter Header */}
         <header className="mb-8">
           {/* Newsletter Branding */}
-          <div className="flex items-center gap-3 mb-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+          <div className={`flex items-center gap-3 mb-4 p-4 rounded-lg border ${isDark ? 'bg-blue-900/20 border-blue-800' : 'bg-blue-50 border-blue-200'}`}>
             <Mail className="w-6 h-6 text-blue-600" />
             <div>
-              <div className="font-semibold text-blue-900 dark:text-blue-100">
+              <div className={`font-semibold`}> 
                 {newsletterName || 'Newsletter'}
               </div>
-              <div className="text-sm text-blue-700 dark:text-blue-300">
+                <div className={`text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
                 {issueNumber ? `Issue #${issueNumber}` : 'Latest Issue'}
               </div>
             </div>
-            <div className="ml-auto flex items-center gap-2 text-sm text-blue-700 dark:text-blue-300">
+              <div className={`ml-auto flex items-center gap-2 text-sm ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
               <Calendar className="w-4 h-4" />
               {new Date(publishedAt).toLocaleDateString('en-US', { 
                 year: 'numeric', 
@@ -187,7 +188,7 @@ export function NewsletterReaderNew({
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-6">
+          <div className={`flex items-center gap-4 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'} mb-6`}>
             <div className="flex items-center gap-2">
               {author.avatar && (
                 <img 
@@ -207,7 +208,7 @@ export function NewsletterReaderNew({
 
         {/* Newsletter Content */}
         <article
-          className="prose prose-lg max-w-none dark:prose-invert newsletter-content mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm"
+          className={`prose prose-lg max-w-none newsletter-content mb-8 p-6 rounded-xl shadow-sm border ${isDark ? 'prose-invert bg-gray-800/50' : 'bg-white/70'}`}
           style={{
             fontSize: `${typography.fontSize}px`,
             lineHeight: typography.lineHeight,
@@ -221,8 +222,8 @@ export function NewsletterReaderNew({
         </article>
 
         {/* Newsletter Footer */}
-        <footer className="mt-12 pt-8 border-t border-gray-200 dark:border-gray-700">
-          <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6">
+        <footer className={`mt-12 pt-8 border-t ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+          <div className={`rounded-lg p-6 ${isDark ? 'bg-gray-800' : 'bg-gray-50'}`}>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 {author.avatar && (
@@ -234,7 +235,7 @@ export function NewsletterReaderNew({
                 )}
                 <div>
                   <div className="font-medium">{author.username}</div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                  <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
                     Newsletter Author
                   </div>
                 </div>
@@ -254,7 +255,7 @@ export function NewsletterReaderNew({
               )}
             </div>
 
-            <div className="text-sm text-gray-600 dark:text-gray-400">
+            <div className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
               <p>
                 {newsletterName || 'This newsletter'} delivers curated content directly to your inbox.
                 {issueNumber && ` This is issue #${issueNumber}.`}

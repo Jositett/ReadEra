@@ -2,29 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+@import '../styles/reader-themes.css';
+
 @layer base {
   :root {
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
     --primary: 221.2 83.2% 53.3%;
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96%;
     --secondary-foreground: 222.2 84% 4.9%;
     --muted: 210 40% 96%;
     --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
   }
 
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
     --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 222.2 84% 4.9%;
     --secondary: 217.2 32.6% 17.5%;
     --secondary-foreground: 210 40% 98%;
     --muted: 217.2 32.6% 17.5%;
     --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
     --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 217.2 91.2% 59.8%;
   }
 }
 
@@ -39,6 +57,44 @@
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+  }
+  
+  .btn-primary {
+    @apply btn bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+  
+  .btn-secondary {
+    @apply btn bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+  
+  .btn-destructive {
+    @apply btn bg-destructive text-destructive-foreground hover:bg-destructive/90;
+  }
+  
+  .btn-outline {
+    @apply btn border border-input bg-background hover:bg-accent hover:text-accent-foreground;
+  }
+  
+  .btn-ghost {
+    @apply btn hover:bg-accent hover:text-accent-foreground;
+  }
+  
+  .btn-link {
+    @apply btn text-primary underline-offset-4 hover:underline;
+  }
+  
+  .btn-sm {
+    @apply h-9 px-3;
+  }
+  
+  .btn-lg {
+    @apply h-11 px-8;
   }
 }
 
@@ -77,8 +133,8 @@
 
 /* Reader themes */
 .reader-light {
-  background-color: #ffffff;
-  color: #1a1a1a;
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
 }
 
 .reader-dark {
@@ -94,6 +150,55 @@
 .reader-night {
   background-color: #0f0f0f;
   color: #cccccc;
+}
+
+/* Progress bar styles */
+.progress-bar-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  height: 3px;
+  background: rgba(148, 163, 184, 0.3);
+}
+
+.progress-bar-book {
+  height: 100%;
+  background: rgba(59, 130, 246, 0.6);
+  transition: width 300ms ease-out;
+}
+
+.progress-bar-chapter {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  background: #10b981 !important;
+  transition: width 300ms ease-out;
+  z-index: 1;
+}
+
+.dark .progress-bar-container {
+  background: rgba(71, 85, 105, 0.3);
+}
+
+/* Light theme control bar override */
+.reader-control-bar-light {
+  background: rgba(30, 41, 59, 0.95) !important;
+  border: 1px solid rgba(71, 85, 105, 0.5) !important;
+  color: white !important;
+}
+
+.reader-control-bar-light * {
+  color: white !important;
+}
+
+.reader-control-bar-light button:hover {
+  background: rgba(71, 85, 105, 0.7) !important;
+}
+
+.reader-control-bar-light .separator {
+  background: rgba(148, 163, 184, 0.6) !important;
 }
 
 /* Sepia theme prose styles */
@@ -165,7 +270,7 @@
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid #3b82f6;
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }
 

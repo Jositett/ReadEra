@@ -27,6 +27,7 @@ export const ChapterContent: React.FC<ChapterContentProps> = ({
   content: initialContent, 
   theme 
 }) => {
+  const isDark = theme === 'dark'
   const [content, setContent] = useState(initialContent || '')
   const { loadChapter, isChapterLoading } = useChapterLoader(contentId)
   const isLoading = chapterId ? isChapterLoading(chapterId) : false
@@ -43,9 +44,9 @@ export const ChapterContent: React.FC<ChapterContentProps> = ({
     return (
       <div className={`mb-8 p-6 rounded-xl shadow-sm border ${getCardClasses(theme)}`}>
         <div className="animate-pulse space-y-4">
-          <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-3/4"></div>
-          <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-1/2"></div>
-          <div className="h-4 bg-gray-300 dark:bg-gray-600 rounded w-5/6"></div>
+          <div className={`${isDark ? 'bg-gray-600' : 'bg-gray-300'} h-4 rounded w-3/4`}></div>
+          <div className={`${isDark ? 'bg-gray-600' : 'bg-gray-300'} h-4 rounded w-1/2`}></div>
+          <div className={`${isDark ? 'bg-gray-600' : 'bg-gray-300'} h-4 rounded w-5/6`}></div>
         </div>
       </div>
     )
@@ -53,7 +54,7 @@ export const ChapterContent: React.FC<ChapterContentProps> = ({
 
   return (
     <div className={`mb-8 p-6 rounded-xl shadow-sm border transition-opacity duration-300 ${getCardClasses(theme)}`}>
-      <div className="prose dark:prose-invert max-w-none">
+      <div className={`prose max-w-none ${isDark ? 'prose-invert' : ''}`}>
         <div dangerouslySetInnerHTML={{ __html: content }} />
       </div>
     </div>

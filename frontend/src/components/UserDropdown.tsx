@@ -26,7 +26,7 @@ export default function UserDropdown() {
     <div className="relative" ref={dropdownRef}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center space-x-2 text-muted-foreground hover:text-primary transition-colors"
+        className="btn-ghost flex items-center space-x-2"
       >
         <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
           <span className="text-sm font-medium text-primary">
@@ -85,7 +85,7 @@ export default function UserDropdown() {
                   logout();
                   setIsOpen(false);
                 }}
-                className="block w-full text-left px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors"
+                className="btn-ghost block w-full text-left px-4 py-2 text-sm"
               >
                 Sign Out
               </button>

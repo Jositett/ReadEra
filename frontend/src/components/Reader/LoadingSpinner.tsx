@@ -16,11 +16,11 @@ export function LoadingSpinner({ size = 'md', className = '', theme = 'light' }:
   const getSpinnerColor = () => {
     switch (theme) {
       case 'dark':
-        return 'text-gray-300'
+        return 'text-current'
       case 'sepia':
-        return 'text-amber-700'
+        return 'text-current'
       default:
-        return 'text-slate-600'
+        return 'text-current'
     }
   }
 

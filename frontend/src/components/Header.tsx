@@ -56,7 +56,7 @@ export default function Header() {
                 </Link>
                 <Link
                   href="/register"
-                  className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors"
+                  className="btn-primary px-4 py-2"
                 >
                   Get Started
                 </Link>
@@ -68,7 +68,7 @@ export default function Header() {
             <ThemeToggle />
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="p-2 rounded-md hover:bg-secondary transition-colors"
+              className="btn-ghost p-2"
             >
               <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -99,7 +99,7 @@ export default function Header() {
                   </Link>
                   <button
                     onClick={logout}
-                    className="block px-3 py-2 text-muted-foreground hover:text-primary transition-colors w-full text-left"
+                    className="btn-ghost block px-3 py-2 w-full text-left"
                   >
                     Sign Out
                   </button>

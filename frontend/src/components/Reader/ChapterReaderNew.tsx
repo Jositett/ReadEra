@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { BaseReaderLayout } from '../ReaderLayout/BaseReaderLayout'
 import { useReaderState } from '../ReaderLayout/hooks/useReaderState'
 import { useReadingProgress } from '@/hooks/useReadingProgress'
@@ -34,6 +34,7 @@ export function ChapterReaderNew({
 }: ChapterReaderProps) {
   const { progress, updateProgress } = useReadingProgress(contentId)
   const { theme, setTheme, typography, updateTypography } = useReaderState()
+  const isDark = theme === 'dark'
   
   const [currentChapterIndex, setCurrentChapterIndex] = useState(initialChapter)
   const [selectedText, setSelectedText] = useState('')
@@ -96,14 +97,40 @@ export function ChapterReaderNew({
     }
   }, [currentChapter.body, isPlaying, isMuted, readingSpeed])
 
+  const flipWrapperRef = useRef<HTMLDivElement | null>(null)
+
   const goToChapter = (index: number) => {
     if (index >= 0 && index < totalChapters) {
       speechSynthesis.cancel()
       setIsPlaying(false)
-      setCurrentChapterIndex(index)
       setShowTOC(false)
       updateProgress(0)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+
+      const wrapper = flipWrapperRef.current
+      const performSwap = () => {
+        setCurrentChapterIndex(index)
+        window.scrollTo({ top: 0, behavior: 'auto' })
+      }
+
+      if (wrapper) {
+        const isReverse = index < currentChapterIndex
+        const addClass = isReverse ? 'reader-page-flip-reverse' : 'reader-page-flip'
+        const removeClass = addClass
+
+        wrapper.classList.remove('reader-page-flip', 'reader-page-flip-reverse')
+        // force reflow
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        void wrapper.offsetWidth
+        wrapper.classList.add(addClass)
+
+        const mid = 300
+        const end = 600
+        window.setTimeout(() => performSwap(), mid)
+        window.setTimeout(() => wrapper.classList.remove(removeClass), end + 20)
+      } else {
+        performSwap()
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     }
   }
 
@@ -111,10 +138,10 @@ export function ChapterReaderNew({
   const headerContent = (
     <button
       onClick={() => setShowTOC(!showTOC)}
-      className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
+      className={`p-2 rounded-lg transition-colors reader-button`}
       title="Table of Contents"
     >
-      <List className="w-5 h-5" />
+      <List className="w-5 h-5 text-current" />
     </button>
   )
 
@@ -123,14 +150,14 @@ export function ChapterReaderNew({
     <div className="flex items-center justify-between">
       <div>
         <h1 className="font-semibold text-lg truncate max-w-xs">{contentTitle}</h1>
-        <p className="text-sm text-gray-600 dark:text-gray-400">
+        <p className={`${isDark ? 'text-gray-400' : 'text-gray-600'} text-sm`}>
           Chapter {currentChapterIndex + 1} of {totalChapters}
         </p>
       </div>
       <div className="flex items-center gap-2">
-        <button
+          <button
           onClick={toggleTTS}
-          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          className={`p-2 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
           title={isPlaying ? "Pause Reading" : "Start Reading"}
         >
           {isPlaying ? (
@@ -178,7 +205,7 @@ export function ChapterReaderNew({
           {/* Chapter Header */}
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-2">{currentChapter.title}</h2>
-            <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
+            <div className={`flex items-center gap-4 text-sm ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
               <span>By {author.username}</span>
               <span>•</span>
               <span>Chapter {currentChapterIndex + 1} of {totalChapters}</span>
@@ -192,36 +219,39 @@ export function ChapterReaderNew({
           </div>
 
           {/* Chapter Content */}
-          <article
-            className="prose max-w-none dark:prose-invert mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm"
-            style={{
-              fontSize: `${typography.fontSize}px`,
-              lineHeight: typography.lineHeight,
-              fontFamily: typography.fontFamily,
-              fontWeight: typography.fontWeight,
-              textAlign: typography.textAlign as 'left' | 'center' | 'justify',
-              letterSpacing: `${typography.letterSpacing}px`
-            }}
-          >
-            <div dangerouslySetInnerHTML={{ __html: currentChapter.body }} />
-          </article>
+          <div className="reader-flip-wrapper">
+            <article
+              ref={flipWrapperRef}
+              className={`prose max-w-none mb-8 p-6 rounded-xl shadow-sm border ${isDark ? 'prose-invert reader-content-bg' : 'reader-content-bg'} backdrop-blur-sm`}
+              style={{
+                fontSize: `${typography.fontSize}px`,
+                lineHeight: typography.lineHeight,
+                fontFamily: typography.fontFamily,
+                fontWeight: typography.fontWeight,
+                textAlign: typography.textAlign as 'left' | 'center' | 'justify',
+                letterSpacing: `${typography.letterSpacing}px`
+              }}
+            >
+              <div dangerouslySetInnerHTML={{ __html: currentChapter.body }} />
+            </article>
+          </div>
 
           {/* Chapter Navigation */}
-          <div className="flex items-center justify-between mt-12 pt-8 border-t border-gray-200 dark:border-gray-700">
+            <div className={`flex items-center justify-between mt-12 pt-8 border-t`}> 
             <button
               onClick={() => goToChapter(currentChapterIndex - 1)}
               disabled={currentChapterIndex === 0}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed reader-button`}
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4 text-current" />
               Previous Chapter
             </button>
 
             <div className="text-center">
-              <div className="text-sm text-gray-600 dark:text-gray-400">
+              <div className={`${isDark ? 'text-gray-400' : 'text-gray-600'} text-sm`}>
                 {currentChapterIndex + 1} / {totalChapters}
               </div>
-              <div className="text-xs text-gray-500 dark:text-gray-500 mt-1">
+              <div className={`${isDark ? 'text-gray-400' : 'text-gray-500'} text-xs mt-1`}>
                 {Math.round(overallProgress)}% Complete
               </div>
             </div>
@@ -229,10 +259,10 @@ export function ChapterReaderNew({
             <button
               onClick={() => goToChapter(currentChapterIndex + 1)}
               disabled={currentChapterIndex === totalChapters - 1}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed reader-button`}
             >
               Next Chapter
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4 text-current" />
             </button>
           </div>
 
@@ -250,17 +280,17 @@ export function ChapterReaderNew({
       </BaseReaderLayout>
 
       {/* Table of Contents Sidebar - Desktop */}
-      <div className="hidden xl:block fixed left-4 top-4 bottom-4 w-80 z-40">
-        <div className={`h-full rounded-xl border backdrop-blur-md shadow-xl transition-all duration-300 ${
-          theme === 'dark'
+    <div className="hidden xl:block fixed left-4 top-4 bottom-4 w-80 z-40">
+  <div className={`reader-theme-container reader-theme-${theme} h-full rounded-xl border backdrop-blur-md shadow-xl transition-all duration-300 reader-control-text ${
+          isDark
             ? 'bg-gray-900/90 border-gray-700/50'
             : theme === 'sepia'
             ? 'bg-amber-50/90 border-amber-200/50'
             : 'bg-white/90 border-gray-200/50'
         }`}>
-          <div className="p-6 border-b border-gray-200/50 dark:border-gray-700/50">
+              <div className={`p-6 border-b`}> 
             <div className="flex items-center gap-2">
-              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-5 h-5 text-current" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
               </svg>
               <h2 className="font-semibold">Contents</h2>
@@ -273,16 +303,12 @@ export function ChapterReaderNew({
                 onClick={() => goToChapter(index)}
                 className={`w-full text-left p-3 rounded-lg mb-1 transition-all duration-200 hover:scale-[1.02] ${
                   index === currentChapterIndex 
-                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-900 dark:text-blue-100 shadow-sm' 
-                    : 'hover:bg-gray-100/50 dark:hover:bg-gray-800/50'
+                    ? `reader-button-primary shadow-sm` 
+                    : `hover:opacity-90`
                 }`}
               >
                 <div className="font-medium text-sm">{chapter.title}</div>
-                <div className={`text-xs mt-1 ${
-                  index === currentChapterIndex 
-                    ? 'text-blue-700 dark:text-blue-300' 
-                    : 'text-gray-500 dark:text-gray-400'
-                }`}>
+                <div className={`text-xs mt-1`}>
                   Chapter {index + 1}
                   {chapter.readingTime && ` • ${chapter.readingTime} min`}
                 </div>
@@ -295,13 +321,13 @@ export function ChapterReaderNew({
       {/* Table of Contents Sidebar - Mobile */}
       {showTOC && (
         <>
-          <div className="xl:hidden fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 shadow-lg">
-            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
+          <div className={`xl:hidden fixed inset-y-0 left-0 z-50 w-80 reader-theme-container reader-theme-${theme} ${isDark ? 'bg-gray-900/90 border-r border-gray-700/50 shadow-lg' : 'bg-white/90 border-r border-gray-200/50 shadow-lg'}`}>
+        <div className={`p-4 border-b reader-control-text ${isDark ? 'border-gray-700' : 'border-gray-200'}`}>
+          <div className="flex items-center justify-between">
                 <h2 className="font-semibold">Table of Contents</h2>
                 <button
                   onClick={() => setShowTOC(false)}
-                  className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
+                  className={`p-1 rounded ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`}
                 >
                   ×
                 </button>
@@ -312,12 +338,10 @@ export function ChapterReaderNew({
                 <button
                   key={chapter.id}
                   onClick={() => goToChapter(index)}
-                  className={`w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800 border-b border-gray-100 dark:border-gray-800 transition-colors ${
-                    index === currentChapterIndex ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500' : ''
-                  }`}
+                  className={`w-full text-left p-4 border-b transition-colors ${isDark ? 'border-gray-800' : 'border-gray-100'} ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-50'} ${index === currentChapterIndex ? (isDark ? 'bg-blue-900/20 border-l-4 border-l-blue-500' : 'bg-blue-50 border-l-4 border-l-blue-500') : ''}`}
                 >
                   <div className="font-medium text-sm">{chapter.title}</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  <div className={`text-xs mt-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
                     Chapter {index + 1}
                     {chapter.readingTime && ` • ${chapter.readingTime} min read`}
                   </div>
@@ -326,7 +350,7 @@ export function ChapterReaderNew({
             </div>
           </div>
           <div
-            className="xl:hidden fixed inset-0 bg-black/20 z-40"
+            className="xl:hidden fixed inset-0 bg-black/8 z-40"
             onClick={() => setShowTOC(false)}
           />
         </>
