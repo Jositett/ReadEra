@@ -52,9 +52,9 @@ export function useReaderState() {
   }, [theme])
 
   // Debounced typography updates
-  const updateTypography = useCallback((key: keyof Typography, value: any) => {
+  const updateTypography = useCallback((key: string, value: any) => {
     setTypography(prev => {
-      const newTypography = { ...prev, [key]: value }
+      const newTypography = { ...prev, [key as keyof Typography]: value }
       
       // Clear previous timer
       if (typographySaveTimerRef.current) {

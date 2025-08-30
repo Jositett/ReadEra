@@ -250,7 +250,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
             lineHeight: typography.lineHeight,
             fontFamily: typography.fontFamily,
             fontWeight: typography.fontWeight,
-            textAlign: typography.textAlign,
+            textAlign: typography.textAlign as 'left' | 'center' | 'justify',
             letterSpacing: `${typography.letterSpacing}px`,
             margin: `${typography.margin}px`
           }}
