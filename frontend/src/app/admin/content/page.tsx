@@ -204,7 +204,7 @@ export default function ContentDashboard() {
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-2">
                       <button
-                        onClick={() => router.push(`/read/${item.id}`)}
+                        onClick={() => router.push(`/read/${item.id}?from=admin`)}
                         className="p-1 hover:bg-muted rounded"
                         title="View"
                       >

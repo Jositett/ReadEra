@@ -191,12 +191,12 @@ export default function LibraryPage() {
                   </div>
                   
                   <div className="mt-4 flex gap-2">
-                    <a href={`/read/${item.id}`} className="flex-1 bg-primary text-primary-foreground px-3 py-2 rounded-md text-sm hover:bg-primary/90 transition-colors text-center">
+                    <a href={`/read/${item.id}?from=library`} className="flex-1 bg-primary text-primary-foreground px-3 py-2 rounded-md text-sm hover:bg-primary/90 transition-colors text-center">
                       Read Now
                     </a>
-                    <button className="px-3 py-2 border border-border rounded-md text-sm hover:bg-muted transition-colors">
-                      Preview
-                    </button>
+                    <a href={`/content/${item.id}`} className="px-3 py-2 border border-border rounded-md text-sm hover:bg-muted transition-colors text-center">
+                      Details
+                    </a>
                   </div>
                 </div>
               ))}

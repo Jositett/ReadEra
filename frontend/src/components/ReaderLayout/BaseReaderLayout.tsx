@@ -100,7 +100,19 @@ export function BaseReaderLayout({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
-                  onClick={() => router.back()}
+                  onClick={() => {
+                    const urlParams = new URLSearchParams(window.location.search)
+                    const from = urlParams.get('from')
+                    const contentId = window.location.pathname.split('/').pop()
+                    
+                    if (from === 'details') {
+                      router.push(`/content/${contentId}`)
+                    } else if (from === 'admin') {
+                      router.push('/admin/content')
+                    } else {
+                      router.push('/library')
+                    }
+                  }}
                   className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 flex-shrink-0 ${
                     theme === 'dark' ? 'hover:bg-gray-800/50' :
                     theme === 'sepia' ? 'hover:bg-amber-100/50' :
