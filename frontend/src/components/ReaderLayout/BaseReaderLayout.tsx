@@ -22,7 +22,6 @@ interface BaseReaderLayoutProps {
     margin: number
   }
   onTypographyChange: (key: string, value: any) => void
-  showTTSControls?: boolean
   ttsControls?: React.ReactNode
   headerContent?: React.ReactNode
 }
@@ -36,7 +35,6 @@ export function BaseReaderLayout({
   setTheme,
   typography,
   onTypographyChange,
-  showTTSControls = false,
   ttsControls,
   headerContent
 }: BaseReaderLayoutProps) {
@@ -89,7 +87,7 @@ export function BaseReaderLayout({
       {/* Progress Bar */}
       <ProgressBar progress={progress} />
 
-      {/* Auto-hiding Top Bar */}
+      {/* Unified Control Bar */}
       <div className={`fixed top-1 left-0 right-0 z-30 transition-all duration-300 ${
         showControls ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
       }`}>
@@ -126,37 +124,63 @@ export function BaseReaderLayout({
                 </div>
               </div>
               
-              {/* Navigation & Header Content */}
+              {/* All Controls */}
               <div className="flex items-center gap-2 flex-shrink-0">
-                {/* Scroll Navigation */}
+                {/* Page Navigation */}
                 <button
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  onClick={() => {
+                    const currentPos = window.scrollY
+                    const viewportHeight = window.innerHeight
+                    const targetPos = Math.max(0, currentPos - viewportHeight * 0.8)
+                    window.scrollTo({ top: targetPos, behavior: 'smooth' })
+                  }}
                   className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
                     theme === 'dark' ? 'hover:bg-gray-800/50' :
                     theme === 'sepia' ? 'hover:bg-amber-100/50' :
                     'hover:bg-gray-100/50'
                   }`}
-                  title="Scroll to top"
+                  title="Previous page"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
                 
                 <button
-                  onClick={() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })}
+                  onClick={() => {
+                    const currentPos = window.scrollY
+                    const viewportHeight = window.innerHeight
+                    const docHeight = document.body.scrollHeight
+                    const targetPos = Math.min(docHeight - viewportHeight, currentPos + viewportHeight * 0.8)
+                    window.scrollTo({ top: targetPos, behavior: 'smooth' })
+                  }}
                   className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
                     theme === 'dark' ? 'hover:bg-gray-800/50' :
                     theme === 'sepia' ? 'hover:bg-amber-100/50' :
                     'hover:bg-gray-100/50'
                   }`}
-                  title="Scroll to bottom"
+                  title="Next page"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
 
+                {/* TTS Controls */}
+                {ttsControls && (
+                  <>
+                    <div className={`w-px h-4 ${
+                      theme === 'dark' ? 'bg-gray-600' :
+                      theme === 'sepia' ? 'bg-amber-300' :
+                      'bg-gray-300'
+                    }`} />
+                    <div className="flex items-center gap-2">
+                      {ttsControls}
+                    </div>
+                  </>
+                )}
+
+                {/* Header Content */}
                 {headerContent && (
                   <>
                     <div className={`w-px h-4 ${
@@ -167,53 +191,41 @@ export function BaseReaderLayout({
                     {headerContent}
                   </>
                 )}
+
+                {/* Settings Button */}
+                <div className={`w-px h-4 ${
+                  theme === 'dark' ? 'bg-gray-600' :
+                  theme === 'sepia' ? 'bg-amber-300' :
+                  'bg-gray-300'
+                }`} />
+                <ReaderSettings
+                  fontSize={typography.fontSize}
+                  setFontSize={(value) => onTypographyChange('fontSize', value)}
+                  lineHeight={typography.lineHeight}
+                  setLineHeight={(value) => onTypographyChange('lineHeight', value)}
+                  theme={theme}
+                  setTheme={setTheme}
+                  fontFamily={typography.fontFamily}
+                  setFontFamily={(value) => onTypographyChange('fontFamily', value)}
+                  fontWeight={typography.fontWeight}
+                  setFontWeight={(value) => onTypographyChange('fontWeight', value)}
+                  textAlign={typography.textAlign}
+                  setTextAlign={(value) => onTypographyChange('textAlign', value)}
+                  letterSpacing={typography.letterSpacing}
+                  setLetterSpacing={(value) => onTypographyChange('letterSpacing', value)}
+                  margin={typography.margin}
+                  setMargin={(value) => onTypographyChange('margin', value)}
+                />
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* TTS Controls Bar (if enabled) */}
-      {showTTSControls && ttsControls && (
-        <div className={`fixed top-20 left-0 right-0 z-20 transition-all duration-300 ${
-          showControls ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
-        }`}>
-          <div className={`mx-4 mt-2 rounded-xl backdrop-blur-md shadow-lg border transition-all duration-300 ${
-            theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50' :
-            theme === 'sepia' ? 'bg-amber-50/90 border-amber-200/50' :
-            'bg-white/90 border-gray-200/50'
-          }`}>
-            <div className="px-4 py-3">
-              {ttsControls}
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Main Content Area */}
-      <div className={`${showTTSControls ? 'pt-24' : 'pt-16'}`}>
+      <div className="pt-16">
         {children}
       </div>
-
-      {/* Reader Settings */}
-      <ReaderSettings
-        fontSize={typography.fontSize}
-        setFontSize={(value) => onTypographyChange('fontSize', value)}
-        lineHeight={typography.lineHeight}
-        setLineHeight={(value) => onTypographyChange('lineHeight', value)}
-        theme={theme}
-        setTheme={setTheme}
-        fontFamily={typography.fontFamily}
-        setFontFamily={(value) => onTypographyChange('fontFamily', value)}
-        fontWeight={typography.fontWeight}
-        setFontWeight={(value) => onTypographyChange('fontWeight', value)}
-        textAlign={typography.textAlign}
-        setTextAlign={(value) => onTypographyChange('textAlign', value)}
-        letterSpacing={typography.letterSpacing}
-        setLetterSpacing={(value) => onTypographyChange('letterSpacing', value)}
-        margin={typography.margin}
-        setMargin={(value) => onTypographyChange('margin', value)}
-      />
     </div>
   )
 }

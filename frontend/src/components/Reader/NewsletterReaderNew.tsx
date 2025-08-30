@@ -160,7 +160,6 @@ export function NewsletterReaderNew({
       setTheme={setTheme}
       typography={typography}
       onTypographyChange={updateTypography}
-      showTTSControls={true}
       ttsControls={ttsControls}
       headerContent={headerContent}
     >

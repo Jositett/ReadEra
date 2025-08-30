@@ -202,7 +202,6 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       setTheme={setTheme}
       typography={typography}
       onTypographyChange={updateTypography}
-      showTTSControls={true}
       ttsControls={ttsControls}
     >
       <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-96">

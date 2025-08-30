@@ -246,6 +246,143 @@ const SettingsContent = memo<ReaderSettingsProps>((props) => {
 
 SettingsContent.displayName = 'SettingsContent'
 
+// Compact settings content for mobile modal
+const CompactSettingsContent = memo<ReaderSettingsProps>((props) => {
+  const handleThemeSelect = useCallback((themeValue: string) => {
+    props.setTheme?.(themeValue)
+  }, [props])
+
+  const handleAlignmentSelect = useCallback((alignValue: string) => {
+    props.setTextAlign?.(alignValue)
+  }, [props])
+
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-medium mb-2">
+            Font Size: <span className="font-bold text-blue-600">{props.fontSize}px</span>
+          </label>
+          <input
+            type="range"
+            min="12"
+            max="32"
+            value={props.fontSize}
+            onChange={(e) => props.setFontSize?.(Number(e.target.value))}
+            className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+          />
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium mb-2">
+            Line Height: <span className="font-bold text-blue-600">{props.lineHeight}</span>
+          </label>
+          <input
+            type="range"
+            min="1.2"
+            max="3.0"
+            step="0.1"
+            value={props.lineHeight}
+            onChange={(e) => props.setLineHeight?.(Number(e.target.value))}
+            className="w-full h-1 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium mb-2">Theme</label>
+        <div className="grid grid-cols-3 gap-2">
+          <ThemeButton
+            themeName="Light"
+            isSelected={props.theme === 'light'}
+            color="text-blue-700"
+            bgColor="bg-white"
+            onClick={() => handleThemeSelect('light')}
+          />
+          <ThemeButton
+            themeName="Sepia"
+            isSelected={props.theme === 'sepia'}
+            color="text-amber-700"
+            bgColor="bg-amber-100"
+            onClick={() => handleThemeSelect('sepia')}
+          />
+          <ThemeButton
+            themeName="Dark"
+            isSelected={props.theme === 'dark'}
+            color="text-blue-700 dark:text-blue-400"
+            bgColor="bg-gray-800"
+            onClick={() => handleThemeSelect('dark')}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-xs font-medium mb-2">Text Alignment</label>
+        <div className="grid grid-cols-3 gap-2">
+          <AlignmentButton
+            align="left"
+            label="Left"
+            isSelected={props.textAlign === 'left'}
+            onClick={() => handleAlignmentSelect('left')}
+          />
+          <AlignmentButton
+            align="center"
+            label="Center"
+            isSelected={props.textAlign === 'center'}
+            onClick={() => handleAlignmentSelect('center')}
+          />
+          <AlignmentButton
+            align="justify"
+            label="Justify"
+            isSelected={props.textAlign === 'justify'}
+            onClick={() => handleAlignmentSelect('justify')}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="block text-xs font-medium mb-2">Font Family</label>
+          <select
+            value={props.fontFamily}
+            onChange={(e) => props.setFontFamily?.(e.target.value)}
+            className={`w-full p-2 border rounded text-xs ${
+              props.theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
+              'bg-white border-gray-300 text-gray-700'
+            }`}
+          >
+            <option value="Inter">Inter</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Times New Roman">Times</option>
+            <option value="Arial">Arial</option>
+            <option value="Roboto">Roboto</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs font-medium mb-2">Font Weight</label>
+          <select
+            value={props.fontWeight}
+            onChange={(e) => props.setFontWeight?.(e.target.value)}
+            className={`w-full p-2 border rounded text-xs ${
+              props.theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
+              'bg-white border-gray-300 text-gray-700'
+            }`}
+          >
+            <option value="300">Light</option>
+            <option value="400">Normal</option>
+            <option value="500">Medium</option>
+            <option value="600">Semi Bold</option>
+            <option value="700">Bold</option>
+          </select>
+        </div>
+      </div>
+    </>
+  )
+})
+
+CompactSettingsContent.displayName = 'CompactSettingsContent'
+
 export const ReaderSettings = memo<ReaderSettingsProps>((props) => {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -282,45 +419,44 @@ export const ReaderSettings = memo<ReaderSettingsProps>((props) => {
         </div>
       </div>
 
-      {/* Settings Button - Mobile */}
+      {/* Settings Button - Inline for top bar */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`xl:hidden fixed top-20 right-4 z-40 p-3 rounded-full shadow-lg border transition-all duration-200 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 hover:shadow-xl ${
-          props.theme === 'dark'
-            ? 'bg-gray-800/90 border-gray-700 hover:bg-gray-700'
-            : 'bg-white/90 backdrop-blur-sm border-gray-200 hover:bg-gray-50'
+        className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 xl:hidden ${
+          props.theme === 'dark' ? 'hover:bg-gray-800/50' :
+          props.theme === 'sepia' ? 'hover:bg-amber-100/50' :
+          'hover:bg-gray-100/50'
         }`}
-        title="Reader Settings"
+        title="Settings"
       >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       </button>
 
-      {/* Settings Modal */}
+      {/* Settings Modal - Compact */}
       <ModalPortal isOpen={isOpen} onClose={() => setIsOpen(false)}>
-        <div className={`rounded-xl shadow-xl border p-6 transition-all duration-200 ${
+        <div className={`rounded-xl shadow-xl border p-4 transition-all duration-200 max-h-[80vh] overflow-y-auto ${
           props.theme === 'dark'
             ? 'bg-gray-800/95 border-gray-700'
             : 'bg-white/95 backdrop-blur-sm border-gray-200'
         }`}>
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="font-semibold text-lg">Reader Settings</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-medium text-base">Settings</h3>
             <button
               onClick={() => setIsOpen(false)}
               className={`p-1 rounded-lg transition-colors ${
                 props.theme === 'dark' ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
-          <div className="space-y-6">
-            <SettingsContent {...props} />
+          <div className="space-y-4">
+            <CompactSettingsContent {...props} />
           </div>
         </div>
       </ModalPortal>
