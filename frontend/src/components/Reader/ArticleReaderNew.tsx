@@ -177,7 +177,7 @@ export function ArticleReaderNew({
       ttsControls={ttsControls}
       headerContent={headerContent}
     >
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-80">
         {/* Article Header */}
         <header className="mb-8">
           <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-6">

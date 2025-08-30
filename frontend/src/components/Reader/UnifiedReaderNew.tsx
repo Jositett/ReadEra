@@ -205,7 +205,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       showTTSControls={true}
       ttsControls={ttsControls}
     >
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-80">
         {/* Chapter Navigation for Books */}
         {chapters.length > 0 && (
           <div className="mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm">

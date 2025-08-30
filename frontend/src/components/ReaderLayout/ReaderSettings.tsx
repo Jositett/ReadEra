@@ -62,6 +62,190 @@ const AlignmentButton = memo<{
 
 AlignmentButton.displayName = 'AlignmentButton'
 
+// Settings content component for reuse
+const SettingsContent = memo<ReaderSettingsProps>((props) => {
+  const handleThemeSelect = useCallback((themeValue: string) => {
+    props.setTheme?.(themeValue)
+  }, [props])
+
+  const handleAlignmentSelect = useCallback((alignValue: string) => {
+    props.setTextAlign?.(alignValue)
+  }, [props])
+
+  return (
+    <>
+      <div>
+        <label className="block text-sm font-medium mb-3">
+          Font Size: <span className="font-bold text-blue-600 dark:text-blue-400">{props.fontSize}px</span>
+        </label>
+        <input
+          type="range"
+          min="12"
+          max="32"
+          value={props.fontSize}
+          onChange={(e) => props.setFontSize?.(Number(e.target.value))}
+          className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+        />
+        <div className="flex justify-between text-xs text-gray-500 mt-1">
+          <span>12px</span>
+          <span>32px</span>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-3">
+          Line Height: <span className="font-bold text-blue-600 dark:text-blue-400">{props.lineHeight}</span>
+        </label>
+        <input
+          type="range"
+          min="1.2"
+          max="3.0"
+          step="0.1"
+          value={props.lineHeight}
+          onChange={(e) => props.setLineHeight?.(Number(e.target.value))}
+          className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+        />
+        <div className="flex justify-between text-xs text-gray-500 mt-1">
+          <span>Tight</span>
+          <span>Loose</span>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-3">Font Family</label>
+        <select
+          value={props.fontFamily}
+          onChange={(e) => props.setFontFamily?.(e.target.value)}
+          className={`w-full p-2 border rounded-lg text-sm ${
+            props.theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
+            'bg-white border-gray-300 text-gray-700'
+          }`}
+        >
+          <option value="Inter">Inter (Default)</option>
+          <option value="Georgia">Georgia</option>
+          <option value="Times New Roman">Times New Roman</option>
+          <option value="Arial">Arial</option>
+          <option value="Helvetica">Helvetica</option>
+          <option value="Roboto">Roboto</option>
+          <option value="Open Sans">Open Sans</option>
+          <option value="Lora">Lora</option>
+          <option value="Merriweather">Merriweather</option>
+          <option value="Crimson Text">Crimson Text</option>
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-3">Font Weight</label>
+        <select
+          value={props.fontWeight}
+          onChange={(e) => props.setFontWeight?.(e.target.value)}
+          className={`w-full p-2 border rounded-lg text-sm ${
+            props.theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
+            'bg-white border-gray-300 text-gray-700'
+          }`}
+        >
+          <option value="300">Light (300)</option>
+          <option value="400">Normal (400)</option>
+          <option value="500">Medium (500)</option>
+          <option value="600">Semi Bold (600)</option>
+          <option value="700">Bold (700)</option>
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-3">
+          Letter Spacing: <span className="font-bold text-blue-600 dark:text-blue-400">{props.letterSpacing}px</span>
+        </label>
+        <input
+          type="range"
+          min="-1"
+          max="3"
+          step="0.1"
+          value={props.letterSpacing}
+          onChange={(e) => props.setLetterSpacing?.(Number(e.target.value))}
+          className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+        />
+        <div className="flex justify-between text-xs text-gray-500 mt-1">
+          <span>Tight</span>
+          <span>Wide</span>
+        </div>
+      </div>
+      
+      <div>
+        <label className="block text-sm font-medium mb-3">
+          Margin: <span className="font-bold text-blue-600 dark:text-blue-400">{(props.margin * 10).toFixed(0)}px</span>
+        </label>
+        <input
+          type="range"
+          min="0"
+          max="5"
+          step="0.5"
+          value={props.margin}
+          onChange={(e) => props.setMargin?.(Number(e.target.value))}
+          className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
+        />
+        <div className="flex justify-between text-xs text-gray-500 mt-1">
+          <span>Narrow</span>
+          <span>Wide</span>
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-3">Text Alignment</label>
+        <div className="grid grid-cols-3 gap-2">
+          <AlignmentButton
+            align="left"
+            label="Left"
+            isSelected={props.textAlign === 'left'}
+            onClick={() => handleAlignmentSelect('left')}
+          />
+          <AlignmentButton
+            align="center"
+            label="Center"
+            isSelected={props.textAlign === 'center'}
+            onClick={() => handleAlignmentSelect('center')}
+          />
+          <AlignmentButton
+            align="justify"
+            label="Justify"
+            isSelected={props.textAlign === 'justify'}
+            onClick={() => handleAlignmentSelect('justify')}
+          />
+        </div>
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium mb-3">Theme</label>
+        <div className="grid grid-cols-3 gap-2">
+          <ThemeButton
+            themeName="Light"
+            isSelected={props.theme === 'light'}
+            color="text-blue-700"
+            bgColor="bg-white"
+            onClick={() => handleThemeSelect('light')}
+          />
+          <ThemeButton
+            themeName="Sepia"
+            isSelected={props.theme === 'sepia'}
+            color="text-amber-700"
+            bgColor="bg-amber-100"
+            onClick={() => handleThemeSelect('sepia')}
+          />
+          <ThemeButton
+            themeName="Dark"
+            isSelected={props.theme === 'dark'}
+            color="text-blue-700 dark:text-blue-400"
+            bgColor="bg-gray-800"
+            onClick={() => handleThemeSelect('dark')}
+          />
+        </div>
+      </div>
+    </>
+  )
+})
+
+SettingsContent.displayName = 'SettingsContent'
+
 export const ReaderSettings = memo<ReaderSettingsProps>((props) => {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -75,10 +259,29 @@ export const ReaderSettings = memo<ReaderSettingsProps>((props) => {
 
   return (
     <>
-      {/* Settings Button - Fixed positioning */}
+      {/* Settings Sidebar - Desktop */}
+      <div className="hidden xl:block fixed right-0 top-20 bottom-0 w-80 z-40">
+        <div className={`h-full border-l transition-all duration-300 ${
+          props.theme === 'dark'
+            ? 'bg-gray-800/95 border-gray-700'
+            : props.theme === 'sepia'
+            ? 'bg-amber-50/95 border-amber-200'
+            : 'bg-white/95 border-gray-200'
+        } backdrop-blur-sm`}>
+          <div className="p-6 h-full overflow-y-auto">
+            <h3 className="font-semibold text-lg mb-6">Reader Settings</h3>
+            <div className="space-y-6">
+              {/* All settings content will be rendered here */}
+              <SettingsContent {...props} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Settings Button - Mobile */}
       <button
         onClick={() => setIsOpen(true)}
-        className={`fixed top-20 right-4 z-40 p-3 rounded-full shadow-lg border transition-all duration-200 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 hover:shadow-xl ${
+        className={`xl:hidden fixed top-20 right-4 z-40 p-3 rounded-full shadow-lg border transition-all duration-200 hover:scale-110 active:scale-95 focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 hover:shadow-xl ${
           props.theme === 'dark'
             ? 'bg-gray-800/90 border-gray-700 hover:bg-gray-700'
             : 'bg-white/90 backdrop-blur-sm border-gray-200 hover:bg-gray-50'
@@ -112,117 +315,8 @@ export const ReaderSettings = memo<ReaderSettingsProps>((props) => {
             </button>
           </div>
 
-          <div className="space-y-6 max-h-96 overflow-y-auto">
-            <div>
-              <label className="block text-sm font-medium mb-3">
-                Font Size: <span className="font-bold text-blue-600 dark:text-blue-400">{props.fontSize}px</span>
-              </label>
-              <input
-                type="range"
-                min="12"
-                max="32"
-                value={props.fontSize}
-                onChange={(e) => props.setFontSize?.(Number(e.target.value))}
-                className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
-              />
-              <div className="flex justify-between text-xs text-gray-500 mt-1">
-                <span>12px</span>
-                <span>32px</span>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-3">
-                Line Height: <span className="font-bold text-blue-600 dark:text-blue-400">{props.lineHeight}</span>
-              </label>
-              <input
-                type="range"
-                min="1.2"
-                max="3.0"
-                step="0.1"
-                value={props.lineHeight}
-                onChange={(e) => props.setLineHeight?.(Number(e.target.value))}
-                className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer slider"
-              />
-              <div className="flex justify-between text-xs text-gray-500 mt-1">
-                <span>Tight</span>
-                <span>Loose</span>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-3">Font Family</label>
-              <select
-                value={props.fontFamily}
-                onChange={(e) => props.setFontFamily?.(e.target.value)}
-                className={`w-full p-2 border rounded-lg text-sm ${
-                  props.theme === 'dark' ? 'bg-gray-800 border-gray-600 text-gray-300' :
-                  'bg-white border-gray-300 text-gray-700'
-                }`}
-              >
-                <option value="Inter">Inter (Default)</option>
-                <option value="Georgia">Georgia</option>
-                <option value="Times New Roman">Times New Roman</option>
-                <option value="Arial">Arial</option>
-                <option value="Helvetica">Helvetica</option>
-                <option value="Roboto">Roboto</option>
-                <option value="Open Sans">Open Sans</option>
-                <option value="Lora">Lora</option>
-                <option value="Merriweather">Merriweather</option>
-                <option value="Crimson Text">Crimson Text</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-3">Text Alignment</label>
-              <div className="grid grid-cols-3 gap-2">
-                <AlignmentButton
-                  align="left"
-                  label="Left"
-                  isSelected={props.textAlign === 'left'}
-                  onClick={() => handleAlignmentSelect('left')}
-                />
-                <AlignmentButton
-                  align="center"
-                  label="Center"
-                  isSelected={props.textAlign === 'center'}
-                  onClick={() => handleAlignmentSelect('center')}
-                />
-                <AlignmentButton
-                  align="justify"
-                  label="Justify"
-                  isSelected={props.textAlign === 'justify'}
-                  onClick={() => handleAlignmentSelect('justify')}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-3">Theme</label>
-              <div className="grid grid-cols-3 gap-2">
-                <ThemeButton
-                  themeName="Light"
-                  isSelected={props.theme === 'light'}
-                  color="text-blue-700"
-                  bgColor="bg-white"
-                  onClick={() => handleThemeSelect('light')}
-                />
-                <ThemeButton
-                  themeName="Sepia"
-                  isSelected={props.theme === 'sepia'}
-                  color="text-amber-700"
-                  bgColor="bg-amber-100"
-                  onClick={() => handleThemeSelect('sepia')}
-                />
-                <ThemeButton
-                  themeName="Dark"
-                  isSelected={props.theme === 'dark'}
-                  color="text-blue-700 dark:text-blue-400"
-                  bgColor="bg-gray-800"
-                  onClick={() => handleThemeSelect('dark')}
-                />
-              </div>
-            </div>
+          <div className="space-y-6">
+            <SettingsContent {...props} />
           </div>
         </div>
       </ModalPortal>

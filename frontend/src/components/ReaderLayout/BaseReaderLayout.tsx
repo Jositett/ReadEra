@@ -80,7 +80,7 @@ export function BaseReaderLayout({
       case 'sepia':
         return 'bg-gradient-to-br from-amber-50 to-orange-50 text-amber-950'
       default:
-        return 'bg-gradient-to-br from-slate-50 to-gray-50 text-slate-900'
+        return 'bg-white text-gray-900'
     }
   }, [theme])
 
@@ -96,17 +96,17 @@ export function BaseReaderLayout({
         <div className={`backdrop-blur-sm border-b transition-all duration-300 ${
           theme === 'dark' ? 'bg-gray-900/95 border-gray-700' :
           theme === 'sepia' ? 'bg-amber-50/95 border-amber-200' :
-          'bg-white/95 border-slate-200'
+          'bg-white/95 border-gray-200'
         }`}>
-          <div className="max-w-4xl mx-auto px-6 py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+          <div className="w-full px-6 py-3">
+            <div className="flex items-center justify-between max-w-none">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
                   onClick={() => router.back()}
-                  className={`p-2 rounded-lg transition-colors ${
+                  className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
                     theme === 'dark' ? 'hover:bg-gray-800' :
                     theme === 'sepia' ? 'hover:bg-amber-100' :
-                    'hover:bg-slate-100'
+                    'hover:bg-gray-100'
                   }`}
                   title="Close Reader"
                 >
@@ -114,12 +114,12 @@ export function BaseReaderLayout({
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
-                <div>
-                  <h1 className="font-semibold text-lg truncate max-w-xs">{title}</h1>
+                <div className="min-w-0 flex-1">
+                  <h1 className="font-semibold text-lg truncate">{title}</h1>
                   <p className={`text-sm ${
                     theme === 'dark' ? 'text-gray-300' :
                     theme === 'sepia' ? 'text-amber-700' :
-                    'text-slate-600'
+                    'text-gray-600'
                   }`}>
                     By {author.username}
                   </p>
@@ -128,7 +128,7 @@ export function BaseReaderLayout({
               
               {/* Header Content (TTS controls, etc.) */}
               {headerContent && (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   {headerContent}
                 </div>
               )}
@@ -147,7 +147,7 @@ export function BaseReaderLayout({
             theme === 'sepia' ? 'bg-amber-50/95 border-amber-200' :
             'bg-white/95 border-slate-200'
           }`}>
-            <div className="max-w-4xl mx-auto px-6 py-3">
+            <div className="w-full px-6 py-3">
               {ttsControls}
             </div>
           </div>

@@ -175,7 +175,7 @@ export function ChapterReaderNew({
         ttsControls={ttsControls}
         headerContent={headerContent}
       >
-        <div className="max-w-4xl mx-auto px-6 py-8">
+        <div className="max-w-4xl mx-auto px-6 py-8 xl:pl-80 xl:pr-80">
           {/* Chapter Header */}
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-2">{currentChapter.title}</h2>
@@ -250,10 +250,42 @@ export function ChapterReaderNew({
         </div>
       </BaseReaderLayout>
 
-      {/* Table of Contents Sidebar */}
+      {/* Table of Contents Sidebar - Desktop */}
+      <div className="hidden xl:block fixed left-0 top-20 bottom-0 w-80 z-40">
+        <div className={`h-full border-r transition-all duration-300 ${
+          theme === 'dark'
+            ? 'bg-gray-800/95 border-gray-700'
+            : theme === 'sepia'
+            ? 'bg-amber-50/95 border-amber-200'
+            : 'bg-white/95 border-gray-200'
+        } backdrop-blur-sm`}>
+          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+            <h2 className="font-semibold">Table of Contents</h2>
+          </div>
+          <div className="overflow-y-auto h-full pb-20">
+            {chapters.map((chapter, index) => (
+              <button
+                key={chapter.id}
+                onClick={() => goToChapter(index)}
+                className={`w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800 border-b border-gray-100 dark:border-gray-800 transition-colors ${
+                  index === currentChapterIndex ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500' : ''
+                }`}
+              >
+                <div className="font-medium text-sm">{chapter.title}</div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                  Chapter {index + 1}
+                  {chapter.readingTime && ` • ${chapter.readingTime} min read`}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Table of Contents Sidebar - Mobile */}
       {showTOC && (
         <>
-          <div className="fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 shadow-lg">
+          <div className="xl:hidden fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 shadow-lg">
             <div className="p-4 border-b border-gray-200 dark:border-gray-700">
               <div className="flex items-center justify-between">
                 <h2 className="font-semibold">Table of Contents</h2>
@@ -284,7 +316,7 @@ export function ChapterReaderNew({
             </div>
           </div>
           <div
-            className="fixed inset-0 bg-black/20 z-40"
+            className="xl:hidden fixed inset-0 bg-black/20 z-40"
             onClick={() => setShowTOC(false)}
           />
         </>
