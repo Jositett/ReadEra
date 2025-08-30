@@ -126,12 +126,48 @@ export function BaseReaderLayout({
                 </div>
               </div>
               
-              {/* Header Content */}
-              {headerContent && (
-                <div className="flex items-center gap-2 flex-shrink-0">
-                  {headerContent}
-                </div>
-              )}
+              {/* Navigation & Header Content */}
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {/* Scroll Navigation */}
+                <button
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
+                    theme === 'dark' ? 'hover:bg-gray-800/50' :
+                    theme === 'sepia' ? 'hover:bg-amber-100/50' :
+                    'hover:bg-gray-100/50'
+                  }`}
+                  title="Scroll to top"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                  </svg>
+                </button>
+                
+                <button
+                  onClick={() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })}
+                  className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
+                    theme === 'dark' ? 'hover:bg-gray-800/50' :
+                    theme === 'sepia' ? 'hover:bg-amber-100/50' :
+                    'hover:bg-gray-100/50'
+                  }`}
+                  title="Scroll to bottom"
+                >
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                  </svg>
+                </button>
+
+                {headerContent && (
+                  <>
+                    <div className={`w-px h-4 ${
+                      theme === 'dark' ? 'bg-gray-600' :
+                      theme === 'sepia' ? 'bg-amber-300' :
+                      'bg-gray-300'
+                    }`} />
+                    {headerContent}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
