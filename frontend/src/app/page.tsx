@@ -119,7 +119,7 @@ export default function Home() {
               <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Editor's Picks</h2>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {featuredContent.map((item) => (
                 <ContentCard key={item.id} {...transformContent(item, { featured: true })} />
               ))}
@@ -137,7 +137,7 @@ export default function Home() {
               <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Trending Now</h2>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {trendingContent.map((item) => (
                 <ContentCard key={item.id} {...transformContent(item, { trending: true })} />
               ))}
@@ -155,7 +155,7 @@ export default function Home() {
               <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Latest Content</h2>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {popularContent.map((item) => (
                 <ContentCard key={item.id} {...transformContent(item)} />
               ))}

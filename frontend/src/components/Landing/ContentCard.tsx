@@ -59,23 +59,23 @@ export function ContentCard({
           )}
         </div>
 
-        <div className="p-4">
-          <h3 className="font-semibold text-gray-900 dark:text-white line-clamp-2 mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+        <div className="p-3 sm:p-4">
+          <h3 className="font-semibold text-sm sm:text-base text-gray-900 dark:text-white line-clamp-2 mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
             {title}
           </h3>
           
-          <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2 mb-3">
+          <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 line-clamp-2 mb-3 leading-relaxed">
             {description}
           </p>
           
-          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-            <div className="flex items-center gap-1">
-              <User className="w-3 h-3" />
-              {author}
+          <div className="flex flex-col xs:flex-row xs:items-center xs:justify-between gap-1 xs:gap-0 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-1 truncate">
+              <User className="w-3 h-3 flex-shrink-0" />
+              <span className="truncate">{author}</span>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <Clock className="w-3 h-3" />
-              {readTime} min read
+              {readTime} min
             </div>
           </div>
         </div>

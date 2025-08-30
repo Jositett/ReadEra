@@ -30,6 +30,7 @@ export default function ContentDetailsPage() {
   const router = useRouter()
   const { user } = useAuth()
   const [content, setContent] = useState<ContentData | null>(null)
+  const [chapters, setChapters] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -43,6 +44,17 @@ export default function ContentDetailsPage() {
       const { apiClient } = await import('@/lib/api')
       const data = await apiClient.getContentForReading(params.id as string)
       setContent(data)
+      
+      // Load chapters if it's a book
+      if (data.contentType === 'BOOK') {
+        try {
+          const chaptersData = await apiClient.getChaptersByContent(params.id as string)
+          setChapters(chaptersData || [])
+        } catch (chaptersError) {
+          console.error('Failed to load chapters:', chaptersError)
+          setChapters([])
+        }
+      }
     } catch (error) {
       console.error('Failed to load content:', error)
       setError('Failed to load content')
@@ -112,7 +124,7 @@ export default function ContentDetailsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-4xl mx-auto px-6 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
         <div className="mb-8">
           <button
@@ -129,35 +141,37 @@ export default function ContentDetailsPage() {
         {/* Content Details */}
         <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
           {/* Cover/Header Section */}
-          <div className="p-8 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
-            <div className="flex items-start gap-6">
-              {content.coverImage ? (
-                <img
-                  src={content.coverImage}
-                  alt={content.title}
-                  className="w-32 h-48 object-cover rounded-lg shadow-md"
-                />
-              ) : (
-                <div className="w-32 h-48 rounded-lg shadow-md overflow-hidden">
-                  <GenericCover 
-                    type={content.contentType}
-                    title={content.title}
-                    className="w-full h-full"
+          <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
+            <div className="flex flex-col sm:flex-row items-start gap-6">
+              <div className="flex-shrink-0 mx-auto sm:mx-0">
+                {content.coverImage ? (
+                  <img
+                    src={content.coverImage}
+                    alt={content.title}
+                    className="w-32 h-48 object-cover rounded-lg shadow-md"
                   />
-                </div>
-              )}
+                ) : (
+                  <div className="w-32 h-48 rounded-lg shadow-md overflow-hidden">
+                    <GenericCover 
+                      type={content.contentType}
+                      title={content.title}
+                      className="w-full h-full"
+                    />
+                  </div>
+                )}
+              </div>
               
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
+              <div className="flex-1 text-center sm:text-left">
+                <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
                   <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getContentTypeColor(content.contentType)}`}>
                     {getContentIcon(content.contentType)}
                     {content.contentType}
                   </span>
                 </div>
                 
-                <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">{content.title}</h1>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-4 leading-tight">{content.title}</h1>
                 
-                <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400 mb-4">
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-sm text-gray-600 dark:text-gray-400 mb-4">
                   <div className="flex items-center gap-1">
                     <User className="w-4 h-4" />
                     {content.author.username}
@@ -184,32 +198,52 @@ export default function ContentDetailsPage() {
           </div>
 
           {/* Action Buttons */}
-          <div className="p-6 border-t border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-4">
+          <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex flex-col sm:flex-row items-center gap-4">
               <button
                 onClick={() => router.push(`/read/${content.id}?from=details`)}
-                className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium"
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium"
               >
                 <BookOpen className="w-4 h-4" />
                 Start Reading
               </button>
               
-              {content.contentType === 'BOOK' && content.chapters && content.chapters.length > 0 && (
+              {content.contentType === 'BOOK' && chapters.length > 0 && (
                 <div className="text-sm text-gray-600 dark:text-gray-400">
-                  {content.chapters.length} chapters available
+                  {chapters.length} chapters available
                 </div>
               )}
             </div>
           </div>
 
+          {/* Chapters Section for Books */}
+          {content.contentType === 'BOOK' && chapters.length > 0 && (
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
+              <h3 className="font-medium text-gray-900 dark:text-white mb-4">Chapters ({chapters.length})</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
+                {chapters.map((chapter, index) => (
+                  <div key={chapter.id} className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                       onClick={() => router.push(`/read/${content.id}?chapter=${index}&from=details`)}>
+                    <div className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white mb-1">
+                      Chapter {index + 1}
+                    </div>
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2 leading-tight">
+                      {chapter.title}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Additional Info */}
           {content.metadata && Object.keys(content.metadata).length > 0 && (
-            <div className="p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
               <h3 className="font-medium text-gray-900 dark:text-white mb-3">Additional Information</h3>
               <div className="space-y-2 text-sm">
                 {content.metadata.tags && (
-                  <div className="flex items-center gap-2">
-                    <Tag className="w-4 h-4 text-gray-500" />
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <Tag className="w-4 h-4 text-gray-500 flex-shrink-0" />
                     <div className="flex flex-wrap gap-1">
                       {content.metadata.tags.map((tag: string, index: number) => (
                         <span key={index} className="px-2 py-1 bg-gray-200 dark:bg-gray-700 rounded text-xs">

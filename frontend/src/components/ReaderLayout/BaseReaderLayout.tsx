@@ -78,7 +78,7 @@ export function BaseReaderLayout({
       case 'sepia':
         return 'bg-gradient-to-br from-amber-50 to-orange-50 text-amber-950'
       default:
-        return 'bg-white text-gray-900'
+        return 'bg-gray-50 text-gray-900'
     }
   }, [theme])
 
@@ -91,12 +91,12 @@ export function BaseReaderLayout({
       <div className={`fixed top-1 left-0 right-0 z-30 transition-all duration-300 ${
         showControls ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
       }`}>
-        <div className={`mx-4 mt-2 rounded-xl backdrop-blur-md shadow-lg border transition-all duration-300 ${
-          theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50' :
-          theme === 'sepia' ? 'bg-amber-50/90 border-amber-200/50' :
-          'bg-white/90 border-gray-200/50'
+        <div className={`mx-2 sm:mx-4 mt-2 rounded-xl backdrop-blur-md shadow-lg border transition-all duration-300 ${
+          theme === 'dark' ? 'bg-gray-900/95 border-gray-700/50' :
+          theme === 'sepia' ? 'bg-amber-50/95 border-amber-200/50' :
+          'bg-white/95 border-gray-300/50'
         }`}>
-          <div className="px-4 py-3">
+          <div className="px-2 sm:px-4 py-2 sm:py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
@@ -114,9 +114,9 @@ export function BaseReaderLayout({
                     }
                   }}
                   className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 flex-shrink-0 ${
-                    theme === 'dark' ? 'hover:bg-gray-800/50' :
-                    theme === 'sepia' ? 'hover:bg-amber-100/50' :
-                    'hover:bg-gray-100/50'
+                    theme === 'dark' ? 'hover:bg-gray-800/70' :
+                    theme === 'sepia' ? 'hover:bg-amber-100/70' :
+                    'hover:bg-gray-200/70'
                   }`}
                   title="Close Reader"
                 >
@@ -125,19 +125,26 @@ export function BaseReaderLayout({
                   </svg>
                 </button>
                 <div className="min-w-0 flex-1">
-                  <h1 className="font-medium text-base truncate">{title}</h1>
-                  <p className={`text-xs ${
+                  <h1 className="font-medium text-sm sm:text-base truncate leading-tight">{title}</h1>
+                  <p className={`text-xs hidden xs:block ${
                     theme === 'dark' ? 'text-gray-400' :
-                    theme === 'sepia' ? 'text-amber-600' :
-                    'text-gray-500'
+                    theme === 'sepia' ? 'text-amber-700' :
+                    'text-gray-600'
                   }`}>
                     {author.username} • {Math.round(progress)}% complete
+                  </p>
+                  <p className={`text-xs xs:hidden ${
+                    theme === 'dark' ? 'text-gray-400' :
+                    theme === 'sepia' ? 'text-amber-700' :
+                    'text-gray-600'
+                  }`}>
+                    {Math.round(progress)}%
                   </p>
                 </div>
               </div>
               
               {/* All Controls */}
-              <div className="flex items-center gap-2 flex-shrink-0">
+              <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
                 {/* Page Navigation */}
                 <button
                   onClick={() => {
@@ -146,14 +153,14 @@ export function BaseReaderLayout({
                     const targetPos = Math.max(0, currentPos - viewportHeight * 0.8)
                     window.scrollTo({ top: targetPos, behavior: 'smooth' })
                   }}
-                  className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
-                    theme === 'dark' ? 'hover:bg-gray-800/50' :
-                    theme === 'sepia' ? 'hover:bg-amber-100/50' :
-                    'hover:bg-gray-100/50'
+                  className={`p-1.5 sm:p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
+                    theme === 'dark' ? 'hover:bg-gray-800/70' :
+                    theme === 'sepia' ? 'hover:bg-amber-100/70' :
+                    'hover:bg-gray-200/70'
                   }`}
                   title="Previous page"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
@@ -166,14 +173,14 @@ export function BaseReaderLayout({
                     const targetPos = Math.min(docHeight - viewportHeight, currentPos + viewportHeight * 0.8)
                     window.scrollTo({ top: targetPos, behavior: 'smooth' })
                   }}
-                  className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
-                    theme === 'dark' ? 'hover:bg-gray-800/50' :
-                    theme === 'sepia' ? 'hover:bg-amber-100/50' :
-                    'hover:bg-gray-100/50'
+                  className={`p-1.5 sm:p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 ${
+                    theme === 'dark' ? 'hover:bg-gray-800/70' :
+                    theme === 'sepia' ? 'hover:bg-amber-100/70' :
+                    'hover:bg-gray-200/70'
                   }`}
                   title="Next page"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
@@ -181,12 +188,12 @@ export function BaseReaderLayout({
                 {/* TTS Controls */}
                 {ttsControls && (
                   <>
-                    <div className={`w-px h-4 ${
+                    <div className={`w-px h-3 sm:h-4 hidden xs:block ${
                       theme === 'dark' ? 'bg-gray-600' :
                       theme === 'sepia' ? 'bg-amber-300' :
-                      'bg-gray-300'
+                      'bg-gray-400'
                     }`} />
-                    <div className="flex items-center gap-2">
+                    <div className="hidden sm:flex items-center gap-1 sm:gap-2">
                       {ttsControls}
                     </div>
                   </>
@@ -195,20 +202,22 @@ export function BaseReaderLayout({
                 {/* Header Content */}
                 {headerContent && (
                   <>
-                    <div className={`w-px h-4 ${
+                    <div className={`w-px h-3 sm:h-4 hidden xs:block ${
                       theme === 'dark' ? 'bg-gray-600' :
                       theme === 'sepia' ? 'bg-amber-300' :
-                      'bg-gray-300'
+                      'bg-gray-400'
                     }`} />
-                    {headerContent}
+                    <div className="hidden sm:block">
+                      {headerContent}
+                    </div>
                   </>
                 )}
 
                 {/* Settings Button */}
-                <div className={`w-px h-4 ${
+                <div className={`w-px h-3 sm:h-4 ${
                   theme === 'dark' ? 'bg-gray-600' :
                   theme === 'sepia' ? 'bg-amber-300' :
-                  'bg-gray-300'
+                  'bg-gray-400'
                 }`} />
                 <ReaderSettings
                   fontSize={typography.fontSize}
@@ -235,7 +244,7 @@ export function BaseReaderLayout({
       </div>
 
       {/* Main Content Area */}
-      <div className="pt-16">
+      <div className="pt-12 sm:pt-16">
         {children}
       </div>
     </div>

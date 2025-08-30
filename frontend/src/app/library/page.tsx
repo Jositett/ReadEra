@@ -99,7 +99,7 @@ export default function LibraryPage() {
             <p className="text-muted-foreground mt-2">Discover and manage your reading content</p>
           </div>
 
-          <div className="mb-6 grid grid-cols-1 sm:grid-cols-4 gap-4 items-start">
+          <div className="mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
             <div className="flex-1">
               <input
                 type="text"
@@ -164,7 +164,7 @@ export default function LibraryPage() {
               <p className="text-muted-foreground">Upload some content to get started</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
               {filteredContent.map((item) => (
                 <div key={item.id} className="bg-secondary rounded-lg overflow-hidden border border-border hover:shadow-md transition-shadow">
                   <div className="aspect-[4/3] relative">
@@ -174,17 +174,17 @@ export default function LibraryPage() {
                       className="w-full h-full"
                     />
                   </div>
-                  <div className="p-6">
+                  <div className="p-4 sm:p-6">
                     <div className="flex items-start justify-between mb-3">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
                         {item.contentType}
                       </span>
-                      <span className="text-xs text-muted-foreground">
-                        {item.estimatedTime}min read
+                      <span className="text-xs text-muted-foreground flex-shrink-0">
+                        {item.estimatedTime}min
                       </span>
                     </div>
                   
-                  <h3 className="text-lg font-semibold text-foreground mb-2 line-clamp-2">
+                  <h3 className="text-base sm:text-lg font-semibold text-foreground mb-2 line-clamp-2 leading-tight">
                     {item.title}
                   </h3>
                   
@@ -199,11 +199,11 @@ export default function LibraryPage() {
                     <span className="uppercase">{item.contentType}</span>
                   </div>
                   
-                    <div className="mt-4 flex gap-2">
-                      <a href={`/read/${item.id}?from=library`} className="flex-1 bg-primary text-primary-foreground px-3 py-2 rounded-md text-sm hover:bg-primary/90 transition-colors text-center">
+                    <div className="mt-4 flex flex-col xs:flex-row gap-2">
+                      <a href={`/read/${item.id}?from=library`} className="flex-1 bg-primary text-primary-foreground px-3 py-2 rounded-md text-xs sm:text-sm hover:bg-primary/90 transition-colors text-center">
                         Read Now
                       </a>
-                      <a href={`/content/${item.id}`} className="px-3 py-2 border border-border rounded-md text-sm hover:bg-muted transition-colors text-center">
+                      <a href={`/content/${item.id}`} className="px-3 py-2 border border-border rounded-md text-xs sm:text-sm hover:bg-muted transition-colors text-center">
                         Details
                       </a>
                     </div>

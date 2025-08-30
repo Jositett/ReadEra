@@ -145,7 +145,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       <div className="flex items-center gap-2">
         <button
           onClick={toggleTTS}
-          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          className="p-2 rounded-lg transition-colors hover:bg-gray-200 dark:hover:bg-gray-800"
           title={isPlaying ? "Pause Reading" : "Start Reading"}
         >
           {isPlaying ? (
@@ -161,7 +161,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
 
         <button
           onClick={toggleMute}
-          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          className="p-2 rounded-lg transition-colors hover:bg-gray-200 dark:hover:bg-gray-800"
           title={isMuted ? "Unmute" : "Mute"}
         >
           {isMuted ? (
@@ -204,20 +204,20 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
       onTypographyChange={updateTypography}
       ttsControls={ttsControls}
     >
-      <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-96">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8 xl:pr-96">
         {/* Chapter Navigation for Books */}
         {chapters.length > 0 && (
-          <div className="mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="font-semibold text-lg">Chapter {currentChapter + 1} of {chapters.length}</h3>
-                <h4 className="text-xl font-bold mt-1">{chapters[currentChapter]?.title}</h4>
+          <div className="mb-6 sm:mb-8 p-4 sm:p-6 rounded-xl shadow-sm border bg-white/90 dark:bg-gray-800/50 backdrop-blur-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
+              <div className="min-w-0">
+                <h3 className="font-semibold text-base sm:text-lg">Chapter {currentChapter + 1} of {chapters.length}</h3>
+                <h4 className="text-lg sm:text-xl font-bold mt-1 line-clamp-2">{chapters[currentChapter]?.title}</h4>
               </div>
-              <div className="flex gap-3">
+              <div className="flex gap-2 sm:gap-3 flex-shrink-0">
                 <button
                   onClick={() => navigateToChapter(Math.max(0, currentChapter - 1))}
                   disabled={currentChapter === 0}
-                  className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                  className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 ${
                     currentChapter === 0
                       ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
                       : 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-800'
@@ -228,7 +228,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
                 <button
                   onClick={() => navigateToChapter(Math.min(chapters.length - 1, currentChapter + 1))}
                   disabled={currentChapter === chapters.length - 1}
-                  className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                  className={`px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium rounded-lg transition-all duration-200 ${
                     currentChapter === chapters.length - 1
                       ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
                       : 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-800'
@@ -243,7 +243,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
 
         {/* Main Content */}
         <article
-          className="prose dark:prose-invert max-w-none break-words mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm"
+          className="prose dark:prose-invert max-w-none break-words mb-6 sm:mb-8 p-4 sm:p-6 rounded-xl shadow-sm border bg-white/90 dark:bg-gray-800/50 backdrop-blur-sm"
           style={{
             fontSize: `${typography.fontSize}px`,
             lineHeight: typography.lineHeight,
