@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { Calendar, Clock, User, BookOpen, FileText, Mail, Eye, Tag } from 'lucide-react'
+import { GenericCover } from '@/components/Landing/GenericCovers'
 
 interface ContentData {
   id: string
@@ -137,8 +138,12 @@ export default function ContentDetailsPage() {
                   className="w-32 h-48 object-cover rounded-lg shadow-md"
                 />
               ) : (
-                <div className="w-32 h-48 bg-gray-200 dark:bg-gray-600 rounded-lg shadow-md flex items-center justify-center">
-                  {getContentIcon(content.contentType)}
+                <div className="w-32 h-48 rounded-lg shadow-md overflow-hidden">
+                  <GenericCover 
+                    type={content.contentType}
+                    title={content.title}
+                    className="w-full h-full"
+                  />
                 </div>
               )}
               

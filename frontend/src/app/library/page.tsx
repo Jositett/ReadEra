@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
+import { GenericCover } from '@/components/Landing/GenericCovers';
 
 interface Content {
   id: string;
@@ -165,15 +166,23 @@ export default function LibraryPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredContent.map((item) => (
-                <div key={item.id} className="bg-secondary rounded-lg p-6 border border-border hover:shadow-md transition-shadow">
-                  <div className="flex items-start justify-between mb-3">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                      {item.contentType}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {item.estimatedTime}min read
-                    </span>
+                <div key={item.id} className="bg-secondary rounded-lg overflow-hidden border border-border hover:shadow-md transition-shadow">
+                  <div className="aspect-[4/3] relative">
+                    <GenericCover 
+                      type={item.contentType as 'BOOK' | 'ARTICLE' | 'NEWSLETTER'}
+                      title={item.title}
+                      className="w-full h-full"
+                    />
                   </div>
+                  <div className="p-6">
+                    <div className="flex items-start justify-between mb-3">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                        {item.contentType}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {item.estimatedTime}min read
+                      </span>
+                    </div>
                   
                   <h3 className="text-lg font-semibold text-foreground mb-2 line-clamp-2">
                     {item.title}
@@ -190,13 +199,14 @@ export default function LibraryPage() {
                     <span className="uppercase">{item.contentType}</span>
                   </div>
                   
-                  <div className="mt-4 flex gap-2">
-                    <a href={`/read/${item.id}?from=library`} className="flex-1 bg-primary text-primary-foreground px-3 py-2 rounded-md text-sm hover:bg-primary/90 transition-colors text-center">
-                      Read Now
-                    </a>
-                    <a href={`/content/${item.id}`} className="px-3 py-2 border border-border rounded-md text-sm hover:bg-muted transition-colors text-center">
-                      Details
-                    </a>
+                    <div className="mt-4 flex gap-2">
+                      <a href={`/read/${item.id}?from=library`} className="flex-1 bg-primary text-primary-foreground px-3 py-2 rounded-md text-sm hover:bg-primary/90 transition-colors text-center">
+                        Read Now
+                      </a>
+                      <a href={`/content/${item.id}`} className="px-3 py-2 border border-border rounded-md text-sm hover:bg-muted transition-colors text-center">
+                        Details
+                      </a>
+                    </div>
                   </div>
                 </div>
               ))}
