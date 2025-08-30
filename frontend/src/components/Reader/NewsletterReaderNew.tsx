@@ -164,7 +164,7 @@ export function NewsletterReaderNew({
       ttsControls={ttsControls}
       headerContent={headerContent}
     >
-      <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-80">
+      <div className="max-w-4xl mx-auto px-6 py-8 xl:pr-96">
         {/* Newsletter Header */}
         <header className="mb-8">
           {/* Newsletter Branding */}

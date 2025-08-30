@@ -175,7 +175,7 @@ export function ChapterReaderNew({
         ttsControls={ttsControls}
         headerContent={headerContent}
       >
-        <div className="max-w-4xl mx-auto px-6 py-8 xl:pl-80 xl:pr-80">
+        <div className="max-w-4xl mx-auto px-6 py-8 xl:px-96">
           {/* Chapter Header */}
           <div className="mb-8">
             <h2 className="text-2xl font-bold mb-2">{currentChapter.title}</h2>
@@ -251,30 +251,41 @@ export function ChapterReaderNew({
       </BaseReaderLayout>
 
       {/* Table of Contents Sidebar - Desktop */}
-      <div className="hidden xl:block fixed left-0 top-20 bottom-0 w-80 z-40">
-        <div className={`h-full border-r transition-all duration-300 ${
+      <div className="hidden xl:block fixed left-4 top-4 bottom-4 w-80 z-40">
+        <div className={`h-full rounded-xl border backdrop-blur-md shadow-xl transition-all duration-300 ${
           theme === 'dark'
-            ? 'bg-gray-800/95 border-gray-700'
+            ? 'bg-gray-900/90 border-gray-700/50'
             : theme === 'sepia'
-            ? 'bg-amber-50/95 border-amber-200'
-            : 'bg-white/95 border-gray-200'
-        } backdrop-blur-sm`}>
-          <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-            <h2 className="font-semibold">Table of Contents</h2>
+            ? 'bg-amber-50/90 border-amber-200/50'
+            : 'bg-white/90 border-gray-200/50'
+        }`}>
+          <div className="p-6 border-b border-gray-200/50 dark:border-gray-700/50">
+            <div className="flex items-center gap-2">
+              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+              </svg>
+              <h2 className="font-semibold">Contents</h2>
+            </div>
           </div>
-          <div className="overflow-y-auto h-full pb-20">
+          <div className="overflow-y-auto flex-1 p-2">
             {chapters.map((chapter, index) => (
               <button
                 key={chapter.id}
                 onClick={() => goToChapter(index)}
-                className={`w-full text-left p-4 hover:bg-gray-50 dark:hover:bg-gray-800 border-b border-gray-100 dark:border-gray-800 transition-colors ${
-                  index === currentChapterIndex ? 'bg-blue-50 dark:bg-blue-900/20 border-l-4 border-l-blue-500' : ''
+                className={`w-full text-left p-3 rounded-lg mb-1 transition-all duration-200 hover:scale-[1.02] ${
+                  index === currentChapterIndex 
+                    ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-900 dark:text-blue-100 shadow-sm' 
+                    : 'hover:bg-gray-100/50 dark:hover:bg-gray-800/50'
                 }`}
               >
                 <div className="font-medium text-sm">{chapter.title}</div>
-                <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                <div className={`text-xs mt-1 ${
+                  index === currentChapterIndex 
+                    ? 'text-blue-700 dark:text-blue-300' 
+                    : 'text-gray-500 dark:text-gray-400'
+                }`}>
                   Chapter {index + 1}
-                  {chapter.readingTime && ` • ${chapter.readingTime} min read`}
+                  {chapter.readingTime && ` • ${chapter.readingTime} min`}
                 </div>
               </button>
             ))}

@@ -90,43 +90,43 @@ export function BaseReaderLayout({
       <ProgressBar progress={progress} />
 
       {/* Auto-hiding Top Bar */}
-      <div className={`fixed top-0 left-0 right-0 z-30 transition-transform duration-300 ${
-        showControls ? 'translate-y-0' : '-translate-y-full'
+      <div className={`fixed top-1 left-0 right-0 z-30 transition-all duration-300 ${
+        showControls ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
       }`}>
-        <div className={`backdrop-blur-sm border-b transition-all duration-300 ${
-          theme === 'dark' ? 'bg-gray-900/95 border-gray-700' :
-          theme === 'sepia' ? 'bg-amber-50/95 border-amber-200' :
-          'bg-white/95 border-gray-200'
+        <div className={`mx-4 mt-2 rounded-xl backdrop-blur-md shadow-lg border transition-all duration-300 ${
+          theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50' :
+          theme === 'sepia' ? 'bg-amber-50/90 border-amber-200/50' :
+          'bg-white/90 border-gray-200/50'
         }`}>
-          <div className="w-full px-6 py-3">
-            <div className="flex items-center justify-between max-w-none">
+          <div className="px-4 py-3">
+            <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <button
                   onClick={() => router.back()}
-                  className={`p-2 rounded-lg transition-colors flex-shrink-0 ${
-                    theme === 'dark' ? 'hover:bg-gray-800' :
-                    theme === 'sepia' ? 'hover:bg-amber-100' :
-                    'hover:bg-gray-100'
+                  className={`p-2 rounded-lg transition-all duration-200 hover:scale-105 active:scale-95 flex-shrink-0 ${
+                    theme === 'dark' ? 'hover:bg-gray-800/50' :
+                    theme === 'sepia' ? 'hover:bg-amber-100/50' :
+                    'hover:bg-gray-100/50'
                   }`}
                   title="Close Reader"
                 >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
                 <div className="min-w-0 flex-1">
-                  <h1 className="font-semibold text-lg truncate">{title}</h1>
-                  <p className={`text-sm ${
-                    theme === 'dark' ? 'text-gray-300' :
-                    theme === 'sepia' ? 'text-amber-700' :
-                    'text-gray-600'
+                  <h1 className="font-medium text-base truncate">{title}</h1>
+                  <p className={`text-xs ${
+                    theme === 'dark' ? 'text-gray-400' :
+                    theme === 'sepia' ? 'text-amber-600' :
+                    'text-gray-500'
                   }`}>
-                    By {author.username}
+                    {author.username} • {Math.round(progress)}% complete
                   </p>
                 </div>
               </div>
               
-              {/* Header Content (TTS controls, etc.) */}
+              {/* Header Content */}
               {headerContent && (
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {headerContent}
@@ -139,15 +139,15 @@ export function BaseReaderLayout({
 
       {/* TTS Controls Bar (if enabled) */}
       {showTTSControls && ttsControls && (
-        <div className={`fixed top-16 left-0 right-0 z-20 transition-transform duration-300 ${
-          showControls ? 'translate-y-0' : '-translate-y-full'
+        <div className={`fixed top-20 left-0 right-0 z-20 transition-all duration-300 ${
+          showControls ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
         }`}>
-          <div className={`backdrop-blur-sm border-b transition-all duration-300 ${
-            theme === 'dark' ? 'bg-gray-900/95 border-gray-700' :
-            theme === 'sepia' ? 'bg-amber-50/95 border-amber-200' :
-            'bg-white/95 border-slate-200'
+          <div className={`mx-4 mt-2 rounded-xl backdrop-blur-md shadow-lg border transition-all duration-300 ${
+            theme === 'dark' ? 'bg-gray-900/90 border-gray-700/50' :
+            theme === 'sepia' ? 'bg-amber-50/90 border-amber-200/50' :
+            'bg-white/90 border-gray-200/50'
           }`}>
-            <div className="w-full px-6 py-3">
+            <div className="px-4 py-3">
               {ttsControls}
             </div>
           </div>
@@ -155,7 +155,7 @@ export function BaseReaderLayout({
       )}
 
       {/* Main Content Area */}
-      <div className={`${showTTSControls ? 'pt-32' : 'pt-20'}`}>
+      <div className={`${showTTSControls ? 'pt-24' : 'pt-16'}`}>
         {children}
       </div>
 
