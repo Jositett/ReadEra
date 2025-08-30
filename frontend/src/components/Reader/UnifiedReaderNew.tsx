@@ -1,0 +1,274 @@
+'use client'
+
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { BaseReaderLayout } from '../ReaderLayout/BaseReaderLayout'
+import { useReaderState } from '../ReaderLayout/hooks/useReaderState'
+import { useReadingProgress } from '@/hooks/useReadingProgress'
+import { HighlightTool } from './HighlightTool'
+import { io, Socket } from 'socket.io-client'
+
+interface Chapter {
+  id: string
+  title: string
+  body: string
+  order: number
+  wordCount?: number
+  readingTime?: number
+}
+
+interface Content {
+  id: string
+  title: string
+  content: string
+  author: { username: string }
+  estimatedTime: number
+  contentType: string
+  chapters?: Chapter[]
+}
+
+interface UnifiedReaderProps {
+  content: Content
+}
+
+export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
+  const { progress, updateProgress } = useReadingProgress(content.id)
+  const { theme, setTheme, typography, updateTypography } = useReaderState()
+  
+  // Chapter and TTS state
+  const [currentChapter, setCurrentChapter] = useState(0)
+  const [chapters, setChapters] = useState<Chapter[]>([])
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [isMuted, setIsMuted] = useState(false)
+  const [readingSpeed, setReadingSpeed] = useState(1)
+  
+  // Highlighting state
+  const [selectedText, setSelectedText] = useState('')
+  const [selectionPosition, setSelectionPosition] = useState({ x: 0, y: 0 })
+  
+  // Real-time collaboration
+  const [participants, setParticipants] = useState<any[]>([])
+  const [presence, setPresence] = useState(0)
+  
+  const socketRef = useRef<Socket | null>(null)
+  const speechRef = useRef<SpeechSynthesisUtterance | null>(null)
+
+  // Load chapters for books
+  useEffect(() => {
+    if (content.contentType === 'BOOK' && content.chapters) {
+      setChapters(content.chapters)
+    }
+  }, [content])
+
+  // Scroll progress tracking
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY
+      const docHeight = document.body.scrollHeight - window.innerHeight
+      const scrollPercent = docHeight > 0 ? Math.min((scrollTop / docHeight) * 100, 100) : 0
+      updateProgress(scrollPercent)
+    }
+
+    const handleSelection = () => {
+      const selection = window.getSelection()
+      if (selection && selection.toString().trim()) {
+        const range = selection.getRangeAt(0)
+        const rect = range.getBoundingClientRect()
+        setSelectedText(selection.toString())
+        setSelectionPosition({ x: rect.left, y: rect.top })
+      } else {
+        setSelectedText('')
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    document.addEventListener('mouseup', handleSelection, { passive: true })
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      document.removeEventListener('mouseup', handleSelection)
+    }
+  }, [updateProgress])
+
+  // TTS functionality
+  const toggleTTS = useCallback(() => {
+    const textContent = chapters.length > 0
+      ? chapters[currentChapter]?.body?.replace(/<[^>]*>/g, '') || ''
+      : content.content.replace(/<[^>]*>/g, '')
+
+    if (isPlaying) {
+      speechSynthesis.pause()
+      setIsPlaying(false)
+    } else {
+      if (speechSynthesis.paused) {
+        speechSynthesis.resume()
+      } else {
+        const utterance = new SpeechSynthesisUtterance(textContent)
+        utterance.rate = readingSpeed
+        utterance.volume = isMuted ? 0 : 1
+        utterance.onend = () => setIsPlaying(false)
+        speechRef.current = utterance
+        speechSynthesis.speak(utterance)
+      }
+      setIsPlaying(true)
+    }
+  }, [chapters, currentChapter, content.content, isPlaying, isMuted, readingSpeed])
+
+  const toggleMute = useCallback(() => {
+    setIsMuted(prev => {
+      const newMuted = !prev
+      if (speechRef.current) {
+        speechRef.current.volume = newMuted ? 0 : 1
+      }
+      return newMuted
+    })
+  }, [])
+
+  // Chapter navigation
+  const navigateToChapter = useCallback((newChapter: number) => {
+    speechSynthesis.cancel()
+    setIsPlaying(false)
+    setCurrentChapter(newChapter)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    updateProgress(0)
+  }, [updateProgress])
+
+  // Memoized reading content
+  const readingContent = useMemo(() => ({
+    text: chapters.length > 0 ? chapters[currentChapter]?.body || '' : content.content,
+    time: chapters.length > 0 ? chapters[currentChapter]?.readingTime || 0 : content.estimatedTime
+  }), [chapters, currentChapter, content.content, content.estimatedTime])
+
+  // TTS Controls component
+  const ttsControls = (
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-medium">Text-to-Speech</span>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={toggleTTS}
+          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          title={isPlaying ? "Pause Reading" : "Start Reading"}
+        >
+          {isPlaying ? (
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 9v6m4-6v6" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1.586a1 1 0 01.707.293l2.414 2.414a1 1 0 00.707.293H15a2 2 0 012 2v0a2 2 0 01-2 2h-1.586a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 0010 14H9a2 2 0 01-2-2v0a2 2 0 012-2z" />
+            </svg>
+          )}
+        </button>
+
+        <button
+          onClick={toggleMute}
+          className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
+          title={isMuted ? "Unmute" : "Mute"}
+        >
+          {isMuted ? (
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+          )}
+        </button>
+
+        <select
+          value={readingSpeed}
+          onChange={(e) => setReadingSpeed(Number(e.target.value))}
+          className="text-sm border rounded px-2 py-1 bg-transparent"
+          title="Reading Speed"
+        >
+          <option value={0.5}>0.5x</option>
+          <option value={0.75}>0.75x</option>
+          <option value={1}>1x</option>
+          <option value={1.25}>1.25x</option>
+          <option value={1.5}>1.5x</option>
+          <option value={2}>2x</option>
+        </select>
+      </div>
+    </div>
+  )
+
+  return (
+    <BaseReaderLayout
+      title={content.title}
+      author={content.author}
+      progress={progress}
+      theme={theme}
+      setTheme={setTheme}
+      typography={typography}
+      onTypographyChange={updateTypography}
+      showTTSControls={true}
+      ttsControls={ttsControls}
+    >
+      <div className="max-w-4xl mx-auto px-6 py-8">
+        {/* Chapter Navigation for Books */}
+        {chapters.length > 0 && (
+          <div className="mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="font-semibold text-lg">Chapter {currentChapter + 1} of {chapters.length}</h3>
+                <h4 className="text-xl font-bold mt-1">{chapters[currentChapter]?.title}</h4>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={() => navigateToChapter(Math.max(0, currentChapter - 1))}
+                  disabled={currentChapter === 0}
+                  className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                    currentChapter === 0
+                      ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
+                      : 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-800'
+                  }`}
+                >
+                  Previous
+                </button>
+                <button
+                  onClick={() => navigateToChapter(Math.min(chapters.length - 1, currentChapter + 1))}
+                  disabled={currentChapter === chapters.length - 1}
+                  className={`px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
+                    currentChapter === chapters.length - 1
+                      ? 'bg-gray-200 dark:bg-gray-700 text-gray-500 cursor-not-allowed'
+                      : 'bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-800'
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Main Content */}
+        <article
+          className="prose dark:prose-invert max-w-none break-words mb-8 p-6 rounded-xl shadow-sm border bg-white/70 dark:bg-gray-800/50 backdrop-blur-sm"
+          style={{
+            fontSize: `${typography.fontSize}px`,
+            lineHeight: typography.lineHeight,
+            fontFamily: typography.fontFamily,
+            fontWeight: typography.fontWeight,
+            textAlign: typography.textAlign,
+            letterSpacing: `${typography.letterSpacing}px`,
+            margin: `${typography.margin}px`
+          }}
+        >
+          <div dangerouslySetInnerHTML={{ __html: readingContent.text }} />
+        </article>
+
+        {/* Highlight Tool */}
+        {selectedText && (
+          <HighlightTool
+            text={selectedText}
+            position={selectionPosition}
+            contentId={content.id}
+            onHighlight={() => setSelectedText('')}
+            onBroadcastHighlight={() => {}}
+          />
+        )}
+      </div>
+    </BaseReaderLayout>
+  )
+}
