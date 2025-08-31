@@ -361,12 +361,30 @@ export async function uploadRoutes(fastify: FastifyInstance) {
         await mkdir(path.dirname(filepath), { recursive: true });
         await import("fs/promises").then((fs) => fs.writeFile(filepath, fileBuffer));
 
+        // Verify user exists
+        const user = await fastify.prisma.user.findUnique({
+          where: { id: request.user!.id }
+        });
+        
+        if (!user) {
+          return reply.code(401).send(errorResponse("User not found"));
+        }
+
         // Create basic content entry
         const title = data.filename.replace(/\.[^/.]+$/, ""); // Remove extension
-        const slug = title
+        let slug = title
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/(^-|-$)/g, "");
+
+        // Ensure slug is unique
+        const existingContent = await fastify.prisma.content.findUnique({
+          where: { slug }
+        });
+        
+        if (existingContent) {
+          slug = `${slug}-${timestamp}`;
+        }
 
         const content = await fastify.prisma.content.create({
           data: {

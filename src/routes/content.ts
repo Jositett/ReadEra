@@ -30,6 +30,32 @@ const contentQuerySchema = z.object({
   authorId: z.string().optional(),
 });
 
+const chapterBatchSchema = z.object({
+  chapters: z.array(z.object({
+    id: z.string().optional(),
+    title: z.string().min(1),
+    body: z.string(),
+    order: z.number().int().positive(),
+    metadata: z.record(z.any()).optional()
+  }))
+});
+
+// Helper functions
+function generateSlug(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+function calculateReadingTime(text: string): number {
+  return Math.ceil(text.split(/\s+/).filter(word => word.length > 0).length / 200);
+}
+
+function checkPermission(userId: string, userRole: string, authorId: string): boolean {
+  return userId === authorId || userRole === "ADMIN";
+}
+
 export async function contentRoutes(fastify: FastifyInstance) {
   // Create content (requires authentication)
   fastify.post(
@@ -63,11 +89,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           metadata,
         } = validation.data;
 
-        // Generate slug from title
-        const slug = title
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "");
+        const slug = generateSlug(title);
 
         // Check if slug already exists
         const existingContent = await fastify.prisma.content.findUnique({
@@ -92,7 +114,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
             coverImage,
             metadata: metadata || {},
             authorId: request.user!.id,
-            estimatedTime: Math.ceil(content.split(/\s+/).length / 200), // 200 words per minute
+            estimatedTime: calculateReadingTime(content),
           },
           select: {
             id: true,
@@ -180,7 +202,6 @@ export async function contentRoutes(fastify: FastifyInstance) {
       } else if (status) {
         where.status = status;
       }
-      // For authenticated users without status filter, show all content
 
       if (contentType) where.contentType = contentType;
       if (tier) where.tier = tier;
@@ -301,10 +322,8 @@ export async function contentRoutes(fastify: FastifyInstance) {
         }
 
         // Check access permissions
-        const isOwner = request.user?.id === content.author.id;
-        const isAdmin = request.user?.role === "ADMIN";
-
-        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+        if (content.status !== "PUBLISHED" && 
+            !checkPermission(request.user?.id || '', request.user?.role || '', content.author.id)) {
           return reply.code(403).send(errorResponse("Content not accessible"));
         }
 
@@ -331,7 +350,6 @@ export async function contentRoutes(fastify: FastifyInstance) {
       }
     },
   );
-
 
   // Get content by slug
   fastify.get(
@@ -378,10 +396,8 @@ export async function contentRoutes(fastify: FastifyInstance) {
         }
 
         // Check access permissions
-        const isOwner = request.user?.id === content.author.id;
-        const isAdmin = request.user?.role === "ADMIN";
-
-        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+        if (content.status !== "PUBLISHED" && 
+            !checkPermission(request.user?.id || '', request.user?.role || '', content.author.id)) {
           return reply.code(403).send(errorResponse("Content not accessible"));
         }
 
@@ -449,10 +465,8 @@ export async function contentRoutes(fastify: FastifyInstance) {
         }
 
         // Check access permissions
-        const isOwner = request.user?.id === content.author.id;
-        const isAdmin = request.user?.role === "ADMIN";
-
-        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+        if (content.status !== "PUBLISHED" && 
+            !checkPermission(request.user?.id || '', request.user?.role || '', content.author.id)) {
           return reply.code(403).send(errorResponse("Content not accessible"));
         }
 
@@ -554,10 +568,8 @@ export async function contentRoutes(fastify: FastifyInstance) {
         }
 
         // Check access permissions
-        const isOwner = request.user?.id === content.author.id;
-        const isAdmin = request.user?.role === "ADMIN";
-
-        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+        if (content.status !== "PUBLISHED" && 
+            !checkPermission(request.user?.id || '', request.user?.role || '', content.author.id)) {
           return reply.code(403).send(errorResponse("Content not accessible"));
         }
 
@@ -658,10 +670,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
-        const isOwner = request.user!.id === existingContent.authorId;
-        const isAdmin = request.user!.role === "ADMIN";
-
-        if (!isOwner && !isAdmin) {
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to update this content"));
@@ -671,9 +680,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
 
         // Update estimated time if content changed
         if (updateData.content) {
-          updateData.estimatedTime = Math.ceil(
-            updateData.content.split(/\s+/).length / 200,
-          );
+          updateData.estimatedTime = calculateReadingTime(updateData.content);
         }
 
         const updatedContent = await fastify.prisma.content.update({
@@ -757,10 +764,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
-        const isOwner = request.user!.id === existingContent.authorId;
-        const isAdmin = request.user!.role === "ADMIN";
-
-        if (!isOwner && !isAdmin) {
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to update this content"));
@@ -770,9 +774,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
 
         // Update estimated time if content changed
         if (updateData.content) {
-          updateData.estimatedTime = Math.ceil(
-            updateData.content.split(/\s+/).length / 200,
-          );
+          updateData.estimatedTime = calculateReadingTime(updateData.content);
         }
 
         const updatedContent = await fastify.prisma.content.update({
@@ -843,10 +845,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
-        const isOwner = request.user!.id === existingContent.authorId;
-        const isAdmin = request.user!.role === "ADMIN";
-
-        if (!isOwner && !isAdmin) {
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to create versions for this content"));
@@ -908,10 +907,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
-        const isOwner = request.user!.id === existingContent.authorId;
-        const isAdmin = request.user!.role === "ADMIN";
-
-        if (!isOwner && !isAdmin) {
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to view versions for this content"));
@@ -953,6 +949,71 @@ export async function contentRoutes(fastify: FastifyInstance) {
     },
   );
 
+  // Delete content by ID (requires authentication and ownership)
+  fastify.delete(
+    "/:id",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+
+        // Check if content exists and user has permission
+        const existingContent = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: { id: true, authorId: true, title: true, contentType: true },
+        });
+
+        if (!existingContent) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
+          return reply
+            .code(403)
+            .send(errorResponse("Not authorized to delete this content"));
+        }
+
+        // Clean up extracted images if it's a book
+        if (existingContent.contentType === 'BOOK') {
+          try {
+            const { ChapterProcessor } = await import('../services/chapterProcessor');
+            const chapterProcessor = new ChapterProcessor(fastify.prisma);
+            await chapterProcessor.cleanupContentImages(existingContent.id);
+          } catch (error) {
+            fastify.log.warn({ msg: 'Failed to cleanup content images', error: error instanceof Error ? error.message : String(error) });
+          }
+        }
+
+        // Delete content (cascade will handle related records)
+        await fastify.prisma.content.delete({
+          where: { id },
+        });
+
+        fastify.log.info({
+          msg: "Content deleted successfully",
+          contentId: existingContent.id,
+          title: existingContent.title,
+          userId: request.user!.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.send(
+          successResponse(null, "Content deleted successfully"),
+        );
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Delete content error",
+          error: error.message,
+          id: request.params,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to delete content"));
+      }
+    },
+  );
+
   // Delete content by slug (requires authentication and ownership)
   fastify.delete(
     "/slug/:slug",
@@ -971,10 +1032,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply.code(404).send(errorResponse("Content not found"));
         }
 
-        const isOwner = request.user!.id === existingContent.authorId;
-        const isAdmin = request.user!.role === "ADMIN";
-
-        if (!isOwner && !isAdmin) {
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to delete this content"));
@@ -1030,17 +1088,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
         const { id } = request.params as { id: string };
         const body = request.body as any;
 
-        const schema = z.object({
-          chapters: z.array(z.object({
-            id: z.string().optional(),
-            title: z.string().min(1),
-            body: z.string(),
-            order: z.number().int().positive(),
-            metadata: z.record(z.any()).optional()
-          }))
-        });
-
-        const validation = schema.safeParse(body);
+        const validation = chapterBatchSchema.safeParse(body);
         if (!validation.success) {
           return reply.code(400).send(
             validationErrorResponse(
@@ -1065,10 +1113,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply.code(400).send(errorResponse("Batch chapter update only available for books"));
         }
 
-        const isOwner = request.user!.id === existingContent.authorId;
-        const isAdmin = request.user!.role === "ADMIN";
-
-        if (!isOwner && !isAdmin) {
+        if (!checkPermission(request.user!.id, request.user!.role, existingContent.authorId)) {
           return reply.code(403).send(errorResponse("Not authorized to update chapters"));
         }
 
@@ -1080,8 +1125,8 @@ export async function contentRoutes(fastify: FastifyInstance) {
 
           for (const chapter of chapters) {
             const wordCount = chapter.body.split(/\s+/).filter(word => word.length > 0).length;
-            const readingTime = Math.ceil(wordCount / 200);
-            const slug = chapter.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+            const readingTime = calculateReadingTime(chapter.body);
+            const slug = generateSlug(chapter.title);
 
             if (chapter.id && !chapter.id.startsWith('temp-')) {
               // Update existing chapter
