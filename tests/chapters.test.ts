@@ -14,11 +14,12 @@ describe('Chapters API', () => {
     // Create admin user and get token
     const adminResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/auth/register',
       payload: {
         username: 'admin',
         email: 'admin@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass',
+        confirmPassword: 'MyStr0ng!Pass'
       }
     });
     const adminUser = JSON.parse(adminResponse.body);
@@ -31,35 +32,36 @@ describe('Chapters API', () => {
 
     const adminLoginResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/auth/login',
       payload: {
         email: 'admin@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass'
       }
     });
-    adminToken = JSON.parse(adminLoginResponse.body).data.token;
+    adminToken = JSON.parse(adminLoginResponse.body).data.accessToken;
 
     // Create regular user and get token
     const userResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/auth/register',
       payload: {
         username: 'user',
         email: 'user@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass',
+        confirmPassword: 'MyStr0ng!Pass'
       }
     });
     const user = JSON.parse(userResponse.body);
 
     const userLoginResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/auth/login',
       payload: {
         email: 'user@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass'
       }
     });
-    userToken = JSON.parse(userLoginResponse.body).data.token;
+    userToken = JSON.parse(userLoginResponse.body).data.accessToken;
 
     // Create test content
     const contentResponse = await app.inject({
@@ -73,7 +75,7 @@ describe('Chapters API', () => {
         contentType: 'BOOK'
       }
     });
-    contentId = JSON.parse(contentResponse.body).data.id;
+    contentId = JSON.parse(contentResponse.body).content.id;
   });
 
   afterAll(async () => {
@@ -201,23 +203,24 @@ describe('Chapters API', () => {
       // Create another user
       const otherUserResponse = await app.inject({
         method: 'POST',
-        url: '/api/auth/register',
+        url: '/auth/register',
         payload: {
           username: 'other',
           email: 'other@test.com',
-          password: 'password123'
+          password: 'MyStr0ng!Pass',
+          confirmPassword: 'MyStr0ng!Pass'
         }
       });
 
       const otherLoginResponse = await app.inject({
         method: 'POST',
-        url: '/api/auth/login',
+        url: '/auth/login',
         payload: {
           email: 'other@test.com',
-          password: 'password123'
+          password: 'MyStr0ng!Pass'
         }
       });
-      const otherToken = JSON.parse(otherLoginResponse.body).data.token;
+      const otherToken = JSON.parse(otherLoginResponse.body).data.accessToken;
 
       const response = await app.inject({
         method: 'PUT',

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useChapterLoader } from '@/hooks/useChapterLoader'
+import { fixImageUrls } from '@/utils/imageUtils'
 
 interface ChapterContentProps {
   chapterId?: string
@@ -55,7 +56,7 @@ export const ChapterContent: React.FC<ChapterContentProps> = ({
   return (
     <div className={`mb-8 p-6 rounded-xl shadow-sm border transition-opacity duration-300 ${getCardClasses(theme)}`}>
       <div className={`prose max-w-none ${isDark ? 'prose-invert' : ''}`}>
-        <div dangerouslySetInnerHTML={{ __html: content }} />
+        <div dangerouslySetInnerHTML={{ __html: fixImageUrls(content) }} />
       </div>
     </div>
   )

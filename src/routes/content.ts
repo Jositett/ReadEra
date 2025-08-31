@@ -327,9 +327,84 @@ export async function contentRoutes(fastify: FastifyInstance) {
           timestamp: new Date().toISOString(),
         });
 
-        return reply
-          .code(500)
-          .send(errorResponse("Failed to retrieve content"));
+        return reply.code(500).send(errorResponse("Failed to retrieve content"));
+      }
+    },
+  );
+
+
+  // Get content by slug
+  fastify.get(
+    "/:slug",
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { slug } = request.params as { slug: string };
+
+        const content = await fastify.prisma.content.findUnique({
+          where: { slug },
+          select: {
+            id: true,
+            title: true,
+            slug: true,
+            description: true,
+            content: true,
+            contentType: true,
+            tier: true,
+            status: true,
+            coverImage: true,
+            metadata: true,
+            estimatedTime: true,
+            viewCount: true,
+            createdAt: true,
+            updatedAt: true,
+            author: {
+              select: {
+                id: true,
+                username: true,
+                avatar: true,
+              },
+            },
+            _count: {
+              select: {
+                highlights: true,
+                progress: true,
+              },
+            },
+          },
+        });
+
+        if (!content) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        // Check access permissions
+        const isOwner = request.user?.id === content.author.id;
+        const isAdmin = request.user?.role === "ADMIN";
+
+        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
+          return reply.code(403).send(errorResponse("Content not accessible"));
+        }
+
+        // Increment view count
+        await fastify.prisma.content.update({
+          where: { id: content.id },
+          data: { viewCount: { increment: 1 } },
+        });
+
+        return reply.send({
+          success: true,
+          content,
+          message: "Content retrieved successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get content by slug error",
+          error: error.message,
+          slug: request.params,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to retrieve content"));
       }
     },
   );
@@ -551,28 +626,69 @@ export async function contentRoutes(fastify: FastifyInstance) {
     },
   );
 
-  // Get content by slug
-  fastify.get(
-    "/:slug",
+  // Update content by ID (requires authentication and ownership)
+  fastify.put(
+    "/:id",
+    { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
-        const { slug } = request.params as { slug: string };
+        const { id } = request.params as { id: string };
+        const body = request.body as any;
+        const validation = updateContentSchema.safeParse(body);
 
-        const content = await fastify.prisma.content.findUnique({
-          where: { slug },
+        if (!validation.success) {
+          return reply
+            .code(400)
+            .send(
+              validationErrorResponse(
+                validation.error.errors.map(
+                  (err) => `${err.path.join(".")}: ${err.message}`,
+                ),
+              ),
+            );
+        }
+
+        // Check if content exists and user has permission
+        const existingContent = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: { id: true, authorId: true, status: true },
+        });
+
+        if (!existingContent) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        const isOwner = request.user!.id === existingContent.authorId;
+        const isAdmin = request.user!.role === "ADMIN";
+
+        if (!isOwner && !isAdmin) {
+          return reply
+            .code(403)
+            .send(errorResponse("Not authorized to update this content"));
+        }
+
+        const updateData: any = { ...validation.data };
+
+        // Update estimated time if content changed
+        if (updateData.content) {
+          updateData.estimatedTime = Math.ceil(
+            updateData.content.split(/\s+/).length / 200,
+          );
+        }
+
+        const updatedContent = await fastify.prisma.content.update({
+          where: { id },
+          data: updateData,
           select: {
             id: true,
             title: true,
             slug: true,
             description: true,
-            content: true,
             contentType: true,
             tier: true,
             status: true,
             coverImage: true,
-            metadata: true,
             estimatedTime: true,
-            viewCount: true,
             createdAt: true,
             updatedAt: true,
             author: {
@@ -582,56 +698,36 @@ export async function contentRoutes(fastify: FastifyInstance) {
                 avatar: true,
               },
             },
-            _count: {
-              select: {
-                highlights: true,
-                progress: true,
-              },
-            },
           },
         });
 
-        if (!content) {
-          return reply.code(404).send(errorResponse("Content not found"));
-        }
-
-        // Check access permissions
-        const isOwner = request.user?.id === content.author.id;
-        const isAdmin = request.user?.role === "ADMIN";
-
-        if (content.status !== "PUBLISHED" && !isOwner && !isAdmin) {
-          return reply.code(403).send(errorResponse("Content not accessible"));
-        }
-
-        // Increment view count
-        await fastify.prisma.content.update({
-          where: { id: content.id },
-          data: { viewCount: { increment: 1 } },
-        });
-
-        return reply.send({
-          success: true,
-          content,
-          message: "Content retrieved successfully"
-        });
-      } catch (error: any) {
-        fastify.log.error({
-          msg: "Get content by slug error",
-          error: error.message,
-          slug: request.params,
+        fastify.log.info({
+          msg: "Content updated successfully",
+          contentId: updatedContent.id,
+          userId: request.user!.id,
           timestamp: new Date().toISOString(),
         });
 
-        return reply
-          .code(500)
-          .send(errorResponse("Failed to retrieve content"));
+        return reply.send(
+          successResponse(updatedContent, "Content updated successfully"),
+        );
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Update content error",
+          error: error.message,
+          id: request.params,
+          userId: request.user?.id,
+          timestamp: new Date().toISOString(),
+        });
+
+        return reply.code(500).send(errorResponse("Failed to update content"));
       }
     },
   );
 
-  // Update content (requires authentication and ownership)
+  // Update content by slug (requires authentication and ownership)
   fastify.put(
-    "/:slug",
+    "/slug/:slug",
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
@@ -654,7 +750,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
         // Check if content exists and user has permission
         const existingContent = await fastify.prisma.content.findUnique({
           where: { slug },
-          select: { id: true, authorId: true },
+          select: { id: true, authorId: true, status: true },
         });
 
         if (!existingContent) {
@@ -728,9 +824,138 @@ export async function contentRoutes(fastify: FastifyInstance) {
     },
   );
 
-  // Delete content (requires authentication and ownership)
+  // Create content version (requires authentication and ownership)
+  fastify.post(
+    "/:id/versions",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+        const body = request.body as any;
+
+        // Check if content exists and user has permission
+        const existingContent = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: { id: true, authorId: true, title: true, content: true, metadata: true },
+        });
+
+        if (!existingContent) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        const isOwner = request.user!.id === existingContent.authorId;
+        const isAdmin = request.user!.role === "ADMIN";
+
+        if (!isOwner && !isAdmin) {
+          return reply
+            .code(403)
+            .send(errorResponse("Not authorized to create versions for this content"));
+        }
+
+        // Create version in database
+        const version = await fastify.prisma.contentVersion.create({
+          data: {
+            contentId: id,
+            version: `v${Date.now()}`,
+            title: existingContent.title,
+            content: existingContent.content,
+            metadata: existingContent.metadata,
+            createdBy: request.user!.id,
+            description: body.description || 'Auto-saved version'
+          }
+        });
+
+        fastify.log.info({
+          msg: "Content version created",
+          contentId: id,
+          version: version.version,
+          userId: request.user!.id,
+        });
+
+        return reply.send({
+          success: true,
+          version,
+          message: "Version created successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Create version error",
+          error: error.message,
+          contentId: request.params,
+          userId: request.user?.id,
+        });
+
+        return reply.code(500).send(errorResponse("Failed to create version"));
+      }
+    },
+  );
+
+  // Get content versions (requires authentication and ownership)
+  fastify.get(
+    "/:id/versions",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+
+        // Check if content exists and user has permission
+        const existingContent = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: { id: true, authorId: true },
+        });
+
+        if (!existingContent) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        const isOwner = request.user!.id === existingContent.authorId;
+        const isAdmin = request.user!.role === "ADMIN";
+
+        if (!isOwner && !isAdmin) {
+          return reply
+            .code(403)
+            .send(errorResponse("Not authorized to view versions for this content"));
+        }
+
+        // Get versions from database
+        const versions = await fastify.prisma.contentVersion.findMany({
+          where: { contentId: id },
+          select: {
+            id: true,
+            version: true,
+            description: true,
+            createdAt: true,
+            creator: {
+              select: {
+                id: true,
+                username: true
+              }
+            }
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        return reply.send({
+          success: true,
+          versions,
+          message: "Versions retrieved successfully"
+        });
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Get versions error",
+          error: error.message,
+          contentId: request.params,
+          userId: request.user?.id,
+        });
+
+        return reply.code(500).send(errorResponse("Failed to retrieve versions"));
+      }
+    },
+  );
+
+  // Delete content by slug (requires authentication and ownership)
   fastify.delete(
-    "/:slug",
+    "/slug/:slug",
     { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
@@ -739,7 +964,7 @@ export async function contentRoutes(fastify: FastifyInstance) {
         // Check if content exists and user has permission
         const existingContent = await fastify.prisma.content.findUnique({
           where: { slug },
-          select: { id: true, authorId: true, title: true },
+          select: { id: true, authorId: true, title: true, contentType: true },
         });
 
         if (!existingContent) {
@@ -753,6 +978,17 @@ export async function contentRoutes(fastify: FastifyInstance) {
           return reply
             .code(403)
             .send(errorResponse("Not authorized to delete this content"));
+        }
+
+        // Clean up extracted images if it's a book
+        if (existingContent.contentType === 'BOOK') {
+          try {
+            const { ChapterProcessor } = await import('../services/chapterProcessor');
+            const chapterProcessor = new ChapterProcessor(fastify.prisma);
+            await chapterProcessor.cleanupContentImages(existingContent.id);
+          } catch (error) {
+            fastify.log.warn({ msg: 'Failed to cleanup content images', error: error instanceof Error ? error.message : String(error) });
+          }
         }
 
         // Delete content (cascade will handle related records)
@@ -783,5 +1019,140 @@ export async function contentRoutes(fastify: FastifyInstance) {
         return reply.code(500).send(errorResponse("Failed to delete content"));
       }
     },
+  );
+
+  // Batch update chapters for books
+  fastify.put(
+    "/:id/chapters/batch",
+    { preHandler: fastify.authenticate },
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      try {
+        const { id } = request.params as { id: string };
+        const body = request.body as any;
+
+        const schema = z.object({
+          chapters: z.array(z.object({
+            id: z.string().optional(),
+            title: z.string().min(1),
+            body: z.string(),
+            order: z.number().int().positive(),
+            metadata: z.record(z.any()).optional()
+          }))
+        });
+
+        const validation = schema.safeParse(body);
+        if (!validation.success) {
+          return reply.code(400).send(
+            validationErrorResponse(
+              validation.error.errors.map(
+                (err) => `${err.path.join(".")}: ${err.message}`
+              )
+            )
+          );
+        }
+
+        // Check if content exists and user has permission
+        const existingContent = await fastify.prisma.content.findUnique({
+          where: { id },
+          select: { id: true, authorId: true, contentType: true, metadata: true },
+        });
+
+        if (!existingContent) {
+          return reply.code(404).send(errorResponse("Content not found"));
+        }
+
+        if (existingContent.contentType !== 'BOOK') {
+          return reply.code(400).send(errorResponse("Batch chapter update only available for books"));
+        }
+
+        const isOwner = request.user!.id === existingContent.authorId;
+        const isAdmin = request.user!.role === "ADMIN";
+
+        if (!isOwner && !isAdmin) {
+          return reply.code(403).send(errorResponse("Not authorized to update chapters"));
+        }
+
+        const { chapters } = validation.data;
+
+        // Process chapters in transaction
+        const result = await fastify.prisma.$transaction(async (tx) => {
+          const updatedChapters = [];
+
+          for (const chapter of chapters) {
+            const wordCount = chapter.body.split(/\s+/).filter(word => word.length > 0).length;
+            const readingTime = Math.ceil(wordCount / 200);
+            const slug = chapter.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+            if (chapter.id && !chapter.id.startsWith('temp-')) {
+              // Update existing chapter
+              const updated = await tx.chapter.update({
+                where: { id: chapter.id },
+                data: {
+                  title: chapter.title,
+                  body: chapter.body,
+                  order: chapter.order,
+                  slug,
+                  wordCount,
+                  readingTime,
+                  metadata: chapter.metadata || {}
+                }
+              });
+              updatedChapters.push(updated);
+            } else {
+              // Create new chapter
+              const created = await tx.chapter.create({
+                data: {
+                  contentId: id,
+                  title: chapter.title,
+                  body: chapter.body,
+                  order: chapter.order,
+                  slug,
+                  wordCount,
+                  readingTime,
+                  metadata: chapter.metadata || {}
+                }
+              });
+              updatedChapters.push(created);
+            }
+          }
+
+          // Update book's total word count and reading time
+          const totalWords = updatedChapters.reduce((sum, ch) => sum + ch.wordCount, 0);
+          const totalReadingTime = Math.ceil(totalWords / 200);
+
+          await tx.content.update({
+            where: { id },
+            data: {
+              estimatedTime: totalReadingTime,
+              metadata: {
+                ...existingContent.metadata as any,
+                totalWords,
+                chapterCount: updatedChapters.length
+              }
+            }
+          });
+
+          return updatedChapters;
+        });
+
+        fastify.log.info({
+          msg: "Batch chapter update completed",
+          contentId: id,
+          chaptersUpdated: result.length,
+          userId: request.user!.id,
+        });
+
+        return reply.send(successResponse(result, "Chapters updated successfully"));
+      } catch (error: any) {
+        fastify.log.error({
+          msg: "Batch chapter update error",
+          error: error.message,
+          contentId: request.params,
+          userId: request.user?.id,
+        });
+
+        return reply.code(500).send(errorResponse("Failed to update chapters"));
+      }
+    }
   );
 }

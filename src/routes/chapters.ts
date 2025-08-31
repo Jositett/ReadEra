@@ -13,7 +13,7 @@ export async function chapterRoutes(fastify: FastifyInstance) {
   // Get chapters for content
   fastify.get(
     "/content/:contentId",
-    { preHandler: fastify.authenticateOptional },
+    { preHandler: fastify.authenticate },
     async (request: FastifyRequest, reply: FastifyReply) => {
       try {
         const { contentId } = request.params as { contentId: string };

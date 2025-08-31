@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth'
 import { Calendar, Clock, User, BookOpen, FileText, Mail, Eye, Tag } from 'lucide-react'
 import { GenericCover } from '@/components/Landing/GenericCovers'
 import { apiClient } from '@/lib/api'
+import { getImageUrl } from '@/utils/imageUtils'
 
 interface ContentData {
   id: string
@@ -44,7 +45,9 @@ export default function ContentDetailsPage() {
   const loadContent = async () => {
     try {
       const { apiClient } = await import('@/lib/api')
-      const data = await apiClient.getContentForReading(params.id as string)
+      const data = await apiClient.getContentById(params.id as string)
+      console.log('[DEBUG] Content data loaded:', data)
+      console.log('[DEBUG] Cover image value:', data?.coverImage)
       setContent(data)
       
       // Load chapters if it's a book
@@ -155,13 +158,24 @@ export default function ContentDetailsPage() {
           <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
             <div className="flex flex-col sm:flex-row items-start gap-6">
               <div className="flex-shrink-0 mx-auto sm:mx-0">
-                {content.coverImage ? (
+                {(() => {
+                  console.log('[DEBUG] Rendering cover - coverImage:', content.coverImage);
+                  console.log('[DEBUG] Should show real cover:', content.coverImage && content.coverImage !== '/images/covers/default-book.svg');
+                  return null;
+                })()}
+                {content.coverImage && content.coverImage !== '/images/covers/default-book.svg' ? (
                   <img
-                    src={content.coverImage}
+                    src={getImageUrl(content.coverImage)}
                     alt={content.title}
-                    className="w-32 h-48 object-cover rounded-lg shadow-md"
+                    className="w-32 h-48 object-contain bg-gray-100 dark:bg-gray-800 rounded-lg shadow-md"
+                    onError={(e) => {
+                      console.log('[DEBUG] Image failed to load:', getImageUrl(content.coverImage));
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                    }}
                   />
-                ) : (
+                ) : null}
+                {(!content.coverImage || content.coverImage === '/images/covers/default-book.svg') && (
                   <div className="w-32 h-48 rounded-lg shadow-md overflow-hidden">
                     <GenericCover 
                       type={content.contentType}

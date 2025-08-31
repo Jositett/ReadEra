@@ -50,12 +50,18 @@ class ApiClient {
     const url = `${this.baseURL}${endpoint}`;
     const token = this.getToken();
 
+    const headers: Record<string, string> = {
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    };
+
+    // Only set Content-Type for requests with a body
+    if (options.body) {
+      headers['Content-Type'] = 'application/json';
+    }
+
     const config: RequestInit = {
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...options.headers,
-      },
+      headers,
       ...options,
     };
 
@@ -131,8 +137,16 @@ class ApiClient {
   }
 
   async getCurrentUser() {
-    const response = await this.request<{ success: boolean; data: { user: any }; message: string }>('/auth/me');
-    return response.data?.user;
+    try {
+      const response = await this.request<{ success: boolean; data: { user: any }; message: string }>('/auth/me');
+      return response.data?.user;
+    } catch (error: any) {
+      // If user not found, clear tokens
+      if (error.message.includes('User not found') || error.message.includes('404')) {
+        this.clearTokens();
+      }
+      throw error;
+    }
   }
 
   // Content management
@@ -203,26 +217,27 @@ class ApiClient {
 
     const token = this.getToken();
     
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 60000); // 60 second timeout
-    
-    const response = await fetch(`${this.baseURL}/api/upload/content`, {
-      method: 'POST',
-      headers: {
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-      body: formData,
-      signal: controller.signal,
-    });
-    
-    clearTimeout(timeoutId);
+    try {
+      const response = await fetch(`${this.baseURL}/api/upload/content`, {
+        method: 'POST',
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: formData,
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP ${response.status}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        throw new Error('Upload was cancelled or timed out');
+      }
+      throw error;
     }
-
-    return await response.json();
   }
 
   async uploadAvatar(file: File) {
@@ -230,20 +245,57 @@ class ApiClient {
     formData.append('avatar', file);
 
     const token = this.getToken();
-    const response = await fetch(`${this.baseURL}/api/upload/avatar`, {
-      method: 'POST',
-      headers: {
-        ...(token && { Authorization: `Bearer ${token}` }),
-      },
-      body: formData,
-    });
+    
+    try {
+      const response = await fetch(`${this.baseURL}/api/upload/avatar`, {
+        method: 'POST',
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: formData,
+      });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP ${response.status}`);
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        throw new Error('Upload was cancelled or timed out');
+      }
+      throw error;
     }
+  }
 
-    return await response.json();
+  async uploadCover(file: File) {
+    const formData = new FormData();
+    formData.append('cover', file);
+
+    const token = this.getToken();
+    
+    try {
+      const response = await fetch(`${this.baseURL}/api/upload/cover`, {
+        method: 'POST',
+        headers: {
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        throw new Error('Upload was cancelled or timed out');
+      }
+      throw error;
+    }
   }
 
   // Reading Progress
@@ -429,6 +481,62 @@ class ApiClient {
     const query = new URLSearchParams(params as Record<string, string>).toString();
     const response = await this.request<{ success: boolean; results: any[] }>(`/api/search?${query}`);
     return response.results;
+  }
+
+  // Batch chapter operations
+  async batchUpdateChapters(contentId: string, chapters: any[]) {
+    const response = await this.request<{ success: boolean; data: any[] }>(`/api/content/${contentId}/chapters/batch`, {
+      method: 'PUT',
+      body: JSON.stringify({ chapters }),
+    });
+    return response.data;
+  }
+
+  // Version management
+  async createVersion(contentId: string, description?: string) {
+    const response = await this.request<{ success: boolean; version: any }>(`/api/content/${contentId}/versions`, {
+      method: 'POST',
+      body: JSON.stringify({ description }),
+    });
+    return response.version;
+  }
+
+  async getVersions(contentId: string) {
+    const response = await this.request<{ success: boolean; versions: any[] }>(`/api/content/${contentId}/versions`);
+    return response.versions;
+  }
+
+  // Content CRUD operations
+  async createContent(data: {
+    title: string;
+    description?: string;
+    content: string;
+    contentType: 'BOOK' | 'ARTICLE' | 'NEWSLETTER';
+    tier?: 'FREE' | 'PREMIUM' | 'PRO';
+    status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+    coverImage?: string;
+    metadata?: any;
+  }) {
+    const response = await this.request<{ success: boolean; content: any }>('/api/content', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return response.content;
+  }
+
+  async updateContent(id: string, data: any) {
+    const response = await this.request<{ success: boolean; data: any }>(`/api/content/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  }
+
+  async deleteContent(slug: string) {
+    const response = await this.request<{ success: boolean }>(`/api/content/slug/${slug}`, {
+      method: 'DELETE',
+    });
+    return response.success;
   }
 }
 

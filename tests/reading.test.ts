@@ -10,20 +10,22 @@ describe("Reading Routes", () => {
   beforeAll(async () => {
     await cleanupDatabase();
     app = await createTestApp();
-    testUser = await createTestUser();
     
-    // Login to get auth token
-    const loginResponse = await app.inject({
+    // Register and login to get auth token
+    const registerResponse = await app.inject({
       method: "POST",
-      url: "/auth/login",
+      url: "/auth/register",
       payload: {
-        email: testUser.email,
-        password: "password123",
+        email: "test@example.com",
+        username: "testuser",
+        password: "MyStr0ng!Pass",
+        confirmPassword: "MyStr0ng!Pass",
       },
     });
     
-    const loginData = JSON.parse(loginResponse.body);
-    authToken = loginData.data.accessToken;
+    const registerData = JSON.parse(registerResponse.body);
+    testUser = registerData.data.user;
+    authToken = registerData.data.accessToken;
     
     // Create test content
     testContent = await createTestContent(testUser.id);

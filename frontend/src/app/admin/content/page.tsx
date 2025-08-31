@@ -7,6 +7,7 @@ import { Plus, Search, Edit, Trash2, Eye, BookOpen, FileText, Mail } from 'lucid
 interface ContentItem {
   id: string
   title: string
+  slug: string
   contentType: 'BOOK' | 'ARTICLE' | 'NEWSLETTER'
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
   author: string | { id: string; username: string; avatar?: string }
@@ -74,7 +75,12 @@ export default function ContentDashboard() {
     
     try {
       const { apiClient } = await import('@/lib/api')
-      await apiClient.delete(`/api/content/${id}`)
+      // Find the content item to get its slug
+      const item = content.find(c => c.id === id)
+      if (!item) return
+      
+      // Use the actual slug from the content item
+      await apiClient.deleteContent(item.slug)
       setContent((prev: ContentItem[]) => prev.filter((item: ContentItem) => item.id !== id))
     } catch (error) {
       console.error('Failed to delete content:', error)

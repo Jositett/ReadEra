@@ -8,6 +8,7 @@ import { HeroSection } from '@/components/Landing/HeroSection'
 import { ContentCard } from '@/components/Landing/ContentCard'
 import { TrendingUp, Star, Clock, BookOpen } from 'lucide-react'
 import { apiClient } from '@/lib/api'
+import { getImageUrl } from '@/utils/imageUtils'
 
 interface Content {
   id: string
@@ -16,6 +17,7 @@ interface Content {
   contentType: string
   status: string
   tier: string
+  coverImage?: string
   authorId: string
   estimatedTime: number
   viewCount: number
@@ -75,6 +77,7 @@ export default function Home() {
     author: item.author?.username || 'Unknown Author',
     description: item.description || 'No description available',
     readTime: item.estimatedTime || 5,
+    coverImage: item.coverImage && item.coverImage !== '/images/covers/default-book.svg' ? getImageUrl(item.coverImage) : undefined,
     contentType: item.contentType as 'BOOK' | 'ARTICLE' | 'NEWSLETTER',
     trending: options.trending,
     featured: options.featured

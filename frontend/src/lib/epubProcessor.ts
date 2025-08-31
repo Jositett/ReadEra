@@ -1,4 +1,5 @@
-// import ePub from 'epubjs/lib/index.js'
+// Client-side EPUB processing using JSZip for basic metadata extraction
+import JSZip from 'jszip'
 
 export interface EPUBMetadata {
   title: string
@@ -30,98 +31,182 @@ export interface ProcessedEPUB {
 
 export class EnhancedEPUBProcessor {
   async processEPUB(file: File): Promise<ProcessedEPUB> {
-    throw new Error('EPUB processing temporarily disabled')
-    /*
     try {
+      console.log('Starting basic EPUB processing for:', file.name)
       const arrayBuffer = await file.arrayBuffer()
-      const book = ePub(arrayBuffer)
-      await book.ready
-
-      const [metadata, chapters, coverImage, tableOfContents] = await Promise.all([
-        this.extractMetadata(book),
-        this.parseChapters(book),
-        this.extractCoverImage(book),
-        this.generateTOC(book)
-      ])
-
+      const zip = await JSZip.loadAsync(arrayBuffer)
+      
+      // Extract basic metadata from OPF file
+      const metadata = await this.extractBasicMetadata(zip, file.name)
+      console.log('Basic metadata extracted:', metadata)
+      
+      // Try to extract cover image
+      const coverImage = await this.extractCoverFromZip(zip)
+      console.log('Cover image:', coverImage ? 'Found' : 'Not found')
+      
       return {
         metadata,
-        chapters,
+        chapters: [{
+          title: 'Preview',
+          content: 'Full EPUB processing will happen on the server after upload.',
+          order: 1,
+          slug: 'preview',
+          wordCount: 15,
+          readingTime: 1
+        }],
         coverImage,
-        tableOfContents
+        tableOfContents: []
       }
     } catch (error) {
       console.error('Error processing EPUB:', error)
-      throw new Error('Failed to process EPUB file')
+      // Fallback to filename-based metadata
+      const fileName = file.name.replace('.epub', '')
+      const parts = fileName.split(' - ')
+      
+      return {
+        metadata: {
+          title: parts[0] || fileName,
+          author: parts[1] || 'Unknown Author',
+          description: 'EPUB will be fully processed on the server'
+        },
+        chapters: [{
+          title: 'Upload Preview',
+          content: 'This EPUB will be processed after upload.',
+          order: 1,
+          slug: 'preview',
+          wordCount: 10,
+          readingTime: 1
+        }],
+        coverImage: null,
+        tableOfContents: []
+      }
     }
-    */
   }
 
-  private async extractMetadata(book: any): Promise<EPUBMetadata> {
-    const meta = book.package.metadata
-    
-    return {
-      title: meta.title || 'Untitled',
-      author: meta.creator || 'Unknown Author',
-      description: meta.description || '',
-      isbn: meta.identifier || '',
-      publisher: meta.publisher || '',
-      language: meta.language || 'en',
-      publicationDate: meta.date || '',
-      subjects: meta.subject ? [meta.subject].flat() : [],
-      rights: meta.rights || ''
-    }
-  }
-
-  private async extractCoverImage(book: any): Promise<string | null> {
+  private async extractBasicMetadata(zip: JSZip, fileName: string): Promise<EPUBMetadata> {
     try {
-      const coverUrl = await book.coverUrl()
-      if (coverUrl) {
-        return coverUrl
+      // Find OPF file
+      const containerFile = zip.file('META-INF/container.xml')
+      if (!containerFile) throw new Error('No container.xml found')
+      
+      const containerXml = await containerFile.async('text')
+      const opfPath = this.extractOPFPath(containerXml)
+      
+      if (opfPath) {
+        const opfFile = zip.file(opfPath)
+        if (opfFile) {
+          const opfContent = await opfFile.async('text')
+          return this.parseOPFMetadata(opfContent)
+        }
+      }
+      
+      throw new Error('Could not find OPF file')
+    } catch (error) {
+      console.warn('Failed to extract EPUB metadata:', error)
+      // Fallback to filename parsing
+      const name = fileName.replace('.epub', '')
+      const parts = name.split(' - ')
+      return {
+        title: parts[0] || name,
+        author: parts[1] || 'Unknown Author',
+        description: 'Metadata will be extracted on server'
+      }
+    }
+  }
+
+  private async extractCoverFromZip(zip: JSZip): Promise<string | null> {
+    try {
+      // Common cover image locations
+      const coverPaths = [
+        'OEBPS/Images/cover.jpg',
+        'OEBPS/images/cover.jpg',
+        'OEBPS/cover.jpg',
+        'Images/cover.jpg',
+        'images/cover.jpg',
+        'cover.jpg',
+        'OEBPS/Images/cover.png',
+        'OEBPS/images/cover.png',
+        'OEBPS/cover.png',
+        'Images/cover.png',
+        'images/cover.png',
+        'cover.png'
+      ]
+      
+      for (const path of coverPaths) {
+        const file = zip.file(path)
+        if (file) {
+          const blob = await file.async('blob')
+          return new Promise((resolve) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result as string)
+            reader.readAsDataURL(blob)
+          })
+        }
+      }
+      
+      // Try to find any image file that might be a cover
+      const imageFiles = Object.keys(zip.files).filter(path => 
+        /\.(jpg|jpeg|png|gif)$/i.test(path) && 
+        (path.toLowerCase().includes('cover') || path.toLowerCase().includes('title'))
+      )
+      
+      if (imageFiles.length > 0) {
+        const file = zip.file(imageFiles[0])
+        if (file) {
+          const blob = await file.async('blob')
+          return new Promise((resolve) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(reader.result as string)
+            reader.readAsDataURL(blob)
+          })
+        }
       }
     } catch (error) {
-      console.log('No cover found in EPUB')
+      console.warn('Failed to extract cover image:', error)
     }
     return null
   }
 
-  private async parseChapters(book: any): Promise<ChapterData[]> {
-    const spine = book.spine.spineItems
-    const chapters: ChapterData[] = []
-    
-    for (let i = 0; i < spine.length; i++) {
-      const item = spine[i]
-      try {
-        const doc = await book.load(item.href)
-        const content = doc.body.innerHTML
-        const textContent = doc.body.textContent || ''
-        
-        chapters.push({
-          title: this.extractChapterTitle(content) || `Chapter ${i + 1}`,
-          content: this.cleanContent(content),
-          order: i + 1,
-          slug: this.generateSlug(item.href, i),
-          wordCount: this.countWords(textContent),
-          readingTime: this.calculateReadingTime(textContent)
-        })
-      } catch (error) {
-        console.warn(`Failed to load chapter ${i + 1}:`, error)
-      }
+  private extractOPFPath(containerXml: string): string | null {
+    try {
+      const parser = new DOMParser()
+      const doc = parser.parseFromString(containerXml, 'text/xml')
+      const rootfile = doc.querySelector('rootfile')
+      return rootfile?.getAttribute('full-path') || null
+    } catch (error) {
+      console.warn('Failed to parse container.xml:', error)
+      return null
     }
-    
-    return chapters
   }
 
-  private async generateTOC(book: any): Promise<Array<{ title: string; href: string }>> {
+  private parseOPFMetadata(opfContent: string): EPUBMetadata {
     try {
-      const navigation = await book.loaded.navigation
-      return navigation.toc.map((item: any) => ({
-        title: item.label,
-        href: item.href
-      }))
+      const parser = new DOMParser()
+      const doc = parser.parseFromString(opfContent, 'text/xml')
+      
+      const getMetaContent = (name: string): string => {
+        const element = doc.querySelector(`metadata > dc\\:${name}, metadata > ${name}`)
+        return element?.textContent?.trim() || ''
+      }
+      
+      return {
+        title: getMetaContent('title') || 'Untitled',
+        author: getMetaContent('creator') || 'Unknown Author',
+        description: getMetaContent('description') || '',
+        isbn: getMetaContent('identifier') || '',
+        publisher: getMetaContent('publisher') || '',
+        language: getMetaContent('language') || 'en',
+        publicationDate: getMetaContent('date') || '',
+        subjects: [],
+        rights: getMetaContent('rights') || ''
+      }
     } catch (error) {
-      console.warn('Failed to extract TOC:', error)
-      return []
+      console.warn('Failed to parse OPF metadata:', error)
+      return {
+        title: 'Unknown Title',
+        author: 'Unknown Author',
+        description: 'Metadata extraction failed'
+      }
     }
   }
 

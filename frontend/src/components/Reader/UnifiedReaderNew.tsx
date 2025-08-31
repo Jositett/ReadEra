@@ -6,6 +6,7 @@ import { useReaderState } from '../ReaderLayout/hooks/useReaderState'
 import { useReadingProgress } from '@/hooks/useReadingProgress'
 import { HighlightTool } from './HighlightTool'
 import { io, Socket } from 'socket.io-client'
+import { fixImageUrls } from '@/utils/imageUtils'
 
 interface Chapter {
   id: string
@@ -337,7 +338,7 @@ export const UnifiedReaderNew: React.FC<UnifiedReaderProps> = ({ content }) => {
               margin: `${typography.margin}px`
             }}
           >
-            <div dangerouslySetInnerHTML={{ __html: readingContent.text }} />
+            <div dangerouslySetInnerHTML={{ __html: fixImageUrls(readingContent.text) }} />
           </article>
         </div>
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiClient } from '@/lib/api';
 import { GenericCover } from '@/components/Landing/GenericCovers';
+import { getImageUrl } from '@/utils/imageUtils';
 
 interface Content {
   id: string;
@@ -10,6 +11,7 @@ interface Content {
   description?: string;
   contentType: string;
   status: string;
+  coverImage?: string;
   estimatedTime: number;
   viewCount: number;
   createdAt: string;
@@ -167,11 +169,22 @@ export default function LibraryPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
               {filteredContent.map((item) => (
                 <div key={item.id} className="bg-secondary rounded-lg overflow-hidden border border-border hover:shadow-md transition-shadow">
-                  <div className="aspect-[4/3] relative">
+                  <div className="aspect-[3/4] relative">
+                    {item.coverImage && item.coverImage !== '/images/covers/default-book.svg' ? (
+                      <img 
+                        src={getImageUrl(item.coverImage)}
+                        alt={item.title}
+                        className="w-full h-full object-contain bg-gray-100 dark:bg-gray-800"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                        }}
+                      />
+                    ) : null}
                     <GenericCover 
                       type={item.contentType as 'BOOK' | 'ARTICLE' | 'NEWSLETTER'}
                       title={item.title}
-                      className="w-full h-full"
+                      className={`w-full h-full ${item.coverImage && item.coverImage !== '/images/covers/default-book.svg' ? 'hidden' : ''}`}
                     />
                   </div>
                   <div className="p-4 sm:p-6">

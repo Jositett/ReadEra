@@ -12,23 +12,24 @@ describe('Search API', () => {
     // Create user and get token
     const userResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/auth/register',
       payload: {
         username: 'user',
         email: 'user@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass',
+        confirmPassword: 'MyStr0ng!Pass'
       }
     });
 
     const userLoginResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/auth/login',
       payload: {
         email: 'user@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass'
       }
     });
-    userToken = JSON.parse(userLoginResponse.body).data.token;
+    userToken = JSON.parse(userLoginResponse.body).data.accessToken;
 
     // Create test content for searching
     const contentResponse = await app.inject({
@@ -42,7 +43,7 @@ describe('Search API', () => {
         contentType: 'BOOK'
       }
     });
-    contentId = JSON.parse(contentResponse.body).data.id;
+    contentId = JSON.parse(contentResponse.body).content.id;
 
     // Create another content item
     await app.inject({

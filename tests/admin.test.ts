@@ -14,11 +14,12 @@ describe('Admin API', () => {
     // Create admin user
     const adminResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/auth/register',
       payload: {
         username: 'admin',
         email: 'admin@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass',
+        confirmPassword: 'MyStr0ng!Pass'
       }
     });
     const adminUser = JSON.parse(adminResponse.body);
@@ -31,22 +32,23 @@ describe('Admin API', () => {
 
     const adminLoginResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/auth/login',
       payload: {
         email: 'admin@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass'
       }
     });
-    adminToken = JSON.parse(adminLoginResponse.body).data.token;
+    adminToken = JSON.parse(adminLoginResponse.body).data.accessToken;
 
     // Create regular user
     const userResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/register',
+      url: '/auth/register',
       payload: {
         username: 'user',
         email: 'user@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass',
+        confirmPassword: 'MyStr0ng!Pass'
       }
     });
     const user = JSON.parse(userResponse.body);
@@ -54,13 +56,13 @@ describe('Admin API', () => {
 
     const userLoginResponse = await app.inject({
       method: 'POST',
-      url: '/api/auth/login',
+      url: '/auth/login',
       payload: {
         email: 'user@test.com',
-        password: 'password123'
+        password: 'MyStr0ng!Pass'
       }
     });
-    userToken = JSON.parse(userLoginResponse.body).data.token;
+    userToken = JSON.parse(userLoginResponse.body).data.accessToken;
 
     // Create test content
     const contentResponse = await app.inject({
@@ -74,7 +76,7 @@ describe('Admin API', () => {
         contentType: 'ARTICLE'
       }
     });
-    contentId = JSON.parse(contentResponse.body).data.id;
+    contentId = JSON.parse(contentResponse.body).content.id;
   });
 
   afterAll(async () => {
@@ -268,7 +270,7 @@ describe('Admin API', () => {
           contentType: 'ARTICLE'
         }
       });
-      const newContentId = JSON.parse(newContentResponse.body).data.id;
+      const newContentId = JSON.parse(newContentResponse.body).content.id;
 
       const response = await app.inject({
         method: 'DELETE',

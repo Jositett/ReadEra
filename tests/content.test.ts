@@ -310,4 +310,310 @@ describe('Content Routes', () => {
       expect(response.statusCode).toBe(401);
     });
   });
+
+  describe('Content Versioning', () => {
+    let contentId: string;
+
+    beforeEach(async () => {
+      // Create test content for versioning
+      const timestamp = Date.now();
+      const content = await prisma.content.create({
+        data: {
+          title: 'Versioned Article',
+          slug: `versioned-article-${timestamp}`,
+          content: 'Original content version',
+          contentType: 'ARTICLE',
+          status: 'PUBLISHED',
+          authorId: userId,
+          tier: 'FREE',
+          metadata: { version: '1.0.0' },
+        },
+      });
+      contentId = content.id;
+    });
+
+    describe('POST /api/content/:id/versions', () => {
+      it('should create a new version successfully', async () => {
+        const response = await app.inject({
+          method: 'POST',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+          payload: {
+            description: 'Auto-save version before major edit',
+          },
+        });
+
+        expect(response.statusCode).toBe(200);
+        const body = JSON.parse(response.body);
+        expect(body.success).toBe(true);
+        expect(body.version).toBeDefined();
+        expect(body.version.contentId).toBe(contentId);
+        expect(body.version.description).toBe('Auto-save version before major edit');
+        expect(body.message).toBe('Version created successfully');
+      });
+
+      it('should require authentication', async () => {
+        const response = await app.inject({
+          method: 'POST',
+          url: `/api/content/${contentId}/versions`,
+          payload: {
+            description: 'Test version',
+          },
+        });
+
+        expect(response.statusCode).toBe(401);
+      });
+
+      it('should return 404 for non-existent content', async () => {
+        const response = await app.inject({
+          method: 'POST',
+          url: '/api/content/non-existent-id/versions',
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+          payload: {
+            description: 'Test version',
+          },
+        });
+
+        expect(response.statusCode).toBe(404);
+        const body = JSON.parse(response.body);
+        expect(body.message).toBe('Content not found');
+      });
+
+      it('should require content ownership', async () => {
+        // Create another user
+        const otherUser = await createTestUser();
+        const otherToken = generateToken({ 
+          id: otherUser.id, 
+          email: otherUser.email, 
+          username: otherUser.username 
+        });
+
+        const response = await app.inject({
+          method: 'POST',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${otherToken}`,
+          },
+          payload: {
+            description: 'Unauthorized version',
+          },
+        });
+
+        expect(response.statusCode).toBe(403);
+        const body = JSON.parse(response.body);
+        expect(body.message).toBe('Not authorized to create versions for this content');
+      });
+
+      it('should allow admin to create versions', async () => {
+        // Create admin user
+        const adminUser = await prisma.user.create({
+          data: {
+            email: `admin-${Date.now()}@test.com`,
+            username: `admin-${Date.now()}`,
+            passwordHash: 'hashed-password',
+            role: 'ADMIN',
+          },
+        });
+        const adminToken = generateToken({ 
+          id: adminUser.id, 
+          email: adminUser.email, 
+          username: adminUser.username,
+          role: 'ADMIN'
+        });
+
+        const response = await app.inject({
+          method: 'POST',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${adminToken}`,
+          },
+          payload: {
+            description: 'Admin version',
+          },
+        });
+
+        expect(response.statusCode).toBe(200);
+        const body = JSON.parse(response.body);
+        expect(body.success).toBe(true);
+        expect(body.version.description).toBe('Admin version');
+      });
+    });
+
+    describe('GET /api/content/:id/versions', () => {
+      it('should get version history successfully', async () => {
+        // First create a version
+        await app.inject({
+          method: 'POST',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+          payload: {
+            description: 'Test version for history',
+          },
+        });
+
+        const response = await app.inject({
+          method: 'GET',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+        });
+
+        expect(response.statusCode).toBe(200);
+        const body = JSON.parse(response.body);
+        expect(body.success).toBe(true);
+        expect(Array.isArray(body.versions)).toBe(true);
+        expect(body.versions.length).toBeGreaterThan(0);
+        expect(body.message).toBe('Versions retrieved successfully');
+      });
+
+      it('should require authentication', async () => {
+        const response = await app.inject({
+          method: 'GET',
+          url: `/api/content/${contentId}/versions`,
+        });
+
+        expect(response.statusCode).toBe(401);
+      });
+
+      it('should return 404 for non-existent content', async () => {
+        const response = await app.inject({
+          method: 'GET',
+          url: '/api/content/non-existent-id/versions',
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+        });
+
+        expect(response.statusCode).toBe(404);
+        const body = JSON.parse(response.body);
+        expect(body.message).toBe('Content not found');
+      });
+
+      it('should require content ownership', async () => {
+        // Create another user
+        const otherUser = await createTestUser();
+        const otherToken = generateToken({ 
+          id: otherUser.id, 
+          email: otherUser.email, 
+          username: otherUser.username 
+        });
+
+        const response = await app.inject({
+          method: 'GET',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${otherToken}`,
+          },
+        });
+
+        expect(response.statusCode).toBe(403);
+        const body = JSON.parse(response.body);
+        expect(body.message).toBe('Not authorized to view versions for this content');
+      });
+
+      it('should allow admin to view versions', async () => {
+        // Create admin user
+        const adminUser = await prisma.user.create({
+          data: {
+            email: `admin-${Date.now()}@test.com`,
+            username: `admin-${Date.now()}`,
+            passwordHash: 'hashed-password',
+            role: 'ADMIN',
+          },
+        });
+        const adminToken = generateToken({ 
+          id: adminUser.id, 
+          email: adminUser.email, 
+          username: adminUser.username,
+          role: 'ADMIN'
+        });
+
+        const response = await app.inject({
+          method: 'GET',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${adminToken}`,
+          },
+        });
+
+        expect(response.statusCode).toBe(200);
+        const body = JSON.parse(response.body);
+        expect(body.success).toBe(true);
+        expect(Array.isArray(body.versions)).toBe(true);
+      });
+    });
+
+    describe('Version Integration Tests', () => {
+      it('should create version and then retrieve it', async () => {
+        // Create a version
+        const createResponse = await app.inject({
+          method: 'POST',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+          payload: {
+            description: 'Integration test version',
+          },
+        });
+
+        expect(createResponse.statusCode).toBe(200);
+        const createBody = JSON.parse(createResponse.body);
+        expect(createBody.success).toBe(true);
+
+        // Retrieve versions
+        const getResponse = await app.inject({
+          method: 'GET',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+        });
+
+        expect(getResponse.statusCode).toBe(200);
+        const getBody = JSON.parse(getResponse.body);
+        expect(getBody.success).toBe(true);
+        expect(getBody.versions).toBeDefined();
+      });
+
+      it('should handle multiple version creation', async () => {
+        const descriptions = ['Version 1', 'Version 2', 'Version 3'];
+        
+        // Create multiple versions
+        for (const description of descriptions) {
+          const response = await app.inject({
+            method: 'POST',
+            url: `/api/content/${contentId}/versions`,
+            headers: {
+              authorization: `Bearer ${authToken}`,
+            },
+            payload: { description },
+          });
+          
+          expect(response.statusCode).toBe(200);
+        }
+
+        // Verify all versions exist
+        const getResponse = await app.inject({
+          method: 'GET',
+          url: `/api/content/${contentId}/versions`,
+          headers: {
+            authorization: `Bearer ${authToken}`,
+          },
+        });
+
+        expect(getResponse.statusCode).toBe(200);
+        const body = JSON.parse(getResponse.body);
+        expect(body.success).toBe(true);
+        expect(Array.isArray(body.versions)).toBe(true);
+      });
+    });
+  });
 });

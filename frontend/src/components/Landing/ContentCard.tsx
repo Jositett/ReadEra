@@ -43,20 +43,23 @@ export function ContentCard({
           </div>
         )}
 
-        <div className="aspect-[4/3] relative overflow-hidden">
-          {coverImage ? (
+        <div className="aspect-[3/4] relative overflow-hidden">
+          {coverImage && coverImage !== '/images/covers/default-book.svg' ? (
             <img 
               src={coverImage} 
               alt={title}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              className="w-full h-full object-contain bg-gray-100 dark:bg-gray-800 group-hover:scale-105 transition-transform duration-300"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+                e.currentTarget.nextElementSibling?.classList.remove('hidden');
+              }}
             />
-          ) : (
-            <GenericCover 
-              type={contentType}
-              title={title}
-              className="w-full h-full group-hover:scale-105 transition-transform duration-300"
-            />
-          )}
+          ) : null}
+          <GenericCover 
+            type={contentType}
+            title={title}
+            className={`w-full h-full group-hover:scale-105 transition-transform duration-300 ${coverImage && coverImage !== '/images/covers/default-book.svg' ? 'hidden' : ''}`}
+          />
         </div>
 
         <div className="p-3 sm:p-4">
