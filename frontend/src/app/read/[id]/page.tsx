@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { useParams } from 'next/navigation'
-import { ChapterReader } from '@/components/Reader/ChapterReader'
-import { ArticleReader } from '@/components/Reader/ArticleReader'
-import { NewsletterReader } from '@/components/Reader/NewsletterReader'
-import { UnifiedReader } from '@/components/Reader/UnifiedReader'
+import { ChapterReaderNew } from '@/components/Reader/ChapterReaderNew'
+import { ArticleReaderNew } from '@/components/Reader/ArticleReaderNew'
+import { NewsletterReaderNew } from '@/components/Reader/NewsletterReaderNew'
+import { UnifiedReaderNew } from '@/components/Reader/UnifiedReaderNew'
 import { useAuth } from '@/lib/auth'
 
 interface ContentData {
@@ -130,7 +130,7 @@ export default function ReadPage() {
     case 'BOOK':
       if (chapters.length > 0) {
         return (
-          <ChapterReader
+          <ChapterReaderNew
             contentId={content.id}
             contentTitle={content.title}
             author={content.author}
@@ -140,7 +140,7 @@ export default function ReadPage() {
       }
       // Fallback to unified reader if no chapters
       return (
-        <UnifiedReader
+        <UnifiedReaderNew
           content={{
             id: content.id,
             title: content.title,
@@ -155,7 +155,7 @@ export default function ReadPage() {
 
     case 'ARTICLE':
       return (
-        <ArticleReader
+        <ArticleReaderNew
           contentId={content.id}
           title={content.title}
           content={content.content}
@@ -168,7 +168,7 @@ export default function ReadPage() {
 
     case 'NEWSLETTER':
       return (
-        <NewsletterReader
+        <NewsletterReaderNew
           contentId={content.id}
           title={content.title}
           content={content.content}
@@ -183,7 +183,7 @@ export default function ReadPage() {
 
     default:
       return (
-        <UnifiedReader
+        <UnifiedReaderNew
           content={{
             id: content.id,
             title: content.title,

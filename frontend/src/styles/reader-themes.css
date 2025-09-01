@@ -1,0 +1,374 @@
+/* Isolated Reader Themes - Prevents app theme interference */
+
+/* Reader Theme Container - Isolates from app theme */
+.reader-theme-container {
+  /* Reset any inherited app theme styles */
+  color: inherit !important;
+  background: inherit !important;
+  font-family: inherit !important;
+}
+
+/* Light Reader Theme */
+.reader-theme-light {
+  background-color: #f8fafc !important;
+  color: #1e293b !important;
+}
+
+.reader-theme-light * {
+  color: #1e293b !important;
+}
+
+.reader-theme-light .reader-control-bar {
+  /* light theme: use a translucent light background with dark text */
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(203, 213, 225, 0.6) !important;
+  color: #0f172a !important; /* dark text */
+}
+
+.reader-theme-light .reader-control-bar * {
+  color: #0f172a !important;
+}
+
+.reader-theme-light .reader-control-bar button {
+  color: #0f172a !important;
+}
+
+.reader-theme-light .reader-control-bar button:hover {
+  background: rgba(203, 213, 225, 0.6) !important;
+}
+
+.reader-theme-light .reader-control-text,
+.reader-theme-light .reader-control-bar h1,
+.reader-theme-light .reader-control-bar h2,
+.reader-theme-light .reader-settings-modal,
+.reader-theme-light .reader-settings-modal * {
+  color: #0f172a !important;
+}
+
+.reader-theme-light .reader-content-bg {
+  background: rgba(255, 255, 255, 0.9) !important;
+  color: #1e293b !important;
+}
+
+.reader-theme-light .reader-button {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.reader-theme-light .reader-button:hover {
+  background: #e2e8f0 !important;
+}
+
+.reader-theme-light .reader-button-primary {
+  background: #3b82f6 !important;
+  color: white !important;
+}
+
+.reader-theme-light .reader-button-primary:hover {
+  background: #2563eb !important;
+}
+
+.reader-theme-light .reader-tts-button {
+  color: #1e293b !important;
+}
+
+.reader-theme-light .reader-tts-button:hover {
+  background: #e2e8f0 !important;
+}
+
+/* Dark Reader Theme */
+.reader-theme-dark {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark * {
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-control-bar {
+  background: rgba(17, 24, 39, 0.95) !important;
+  border: 1px solid rgba(75, 85, 99, 0.5) !important;
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-control-bar * {
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-control-bar button {
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-control-bar button:hover {
+  background: rgba(75, 85, 99, 0.7) !important;
+}
+
+.reader-theme-dark .reader-control-text,
+.reader-theme-dark .reader-control-bar h1,
+.reader-theme-dark .reader-control-bar h2,
+.reader-theme-dark .reader-settings-modal,
+.reader-theme-dark .reader-settings-modal * {
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-separator {
+  background: rgba(107, 114, 128, 0.6) !important;
+}
+
+.reader-theme-dark .reader-content-bg {
+  background: rgba(31, 41, 55, 0.9) !important;
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-button {
+  background: #374151 !important;
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-button:hover {
+  background: #4b5563 !important;
+}
+
+.reader-theme-dark .reader-button-primary {
+  background: #3b82f6 !important;
+  color: white !important;
+}
+
+.reader-theme-dark .reader-button-primary:hover {
+  background: #2563eb !important;
+}
+
+.reader-theme-dark .reader-tts-button {
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-dark .reader-tts-button:hover {
+  background: #374151 !important;
+}
+
+/* Sepia Reader Theme */
+.reader-theme-sepia {
+  background: linear-gradient(135deg, #fef7ed, #fed7aa) !important;
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia * {
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-control-bar {
+  background: rgba(251, 191, 36, 0.95) !important;
+  border: 1px solid rgba(217, 119, 6, 0.5) !important;
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-control-bar * {
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-control-bar button {
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-control-bar button:hover {
+  background: rgba(217, 119, 6, 0.3) !important;
+}
+
+.reader-theme-sepia .reader-separator {
+  background: rgba(217, 119, 6, 0.6) !important;
+}
+
+.reader-theme-sepia .reader-content-bg {
+  background: rgba(254, 243, 199, 0.9) !important;
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-button {
+  background: #fde68a !important;
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-button:hover {
+  background: #fcd34d !important;
+}
+
+.reader-theme-sepia .reader-button-primary {
+  background: #d97706 !important;
+  color: white !important;
+}
+
+.reader-theme-sepia .reader-button-primary:hover {
+  background: #b45309 !important;
+}
+
+.reader-theme-sepia .reader-control-text,
+.reader-theme-sepia .reader-control-bar h1,
+.reader-theme-sepia .reader-control-bar h2,
+.reader-theme-sepia .reader-settings-modal,
+.reader-theme-sepia .reader-settings-modal * {
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-tts-button {
+  color: #7c2d12 !important;
+}
+
+.reader-theme-sepia .reader-tts-button:hover {
+  background: #fde68a !important;
+}
+
+/* Progress Bar Themes */
+.reader-theme-light .reader-progress-bg {
+  background: rgba(148, 163, 184, 0.3) !important;
+}
+
+.reader-theme-dark .reader-progress-bg {
+  background: rgba(75, 85, 99, 0.3) !important;
+}
+
+.reader-theme-sepia .reader-progress-bg {
+  background: rgba(217, 119, 6, 0.3) !important;
+}
+
+.reader-progress-book {
+  background: rgba(59, 130, 246, 0.6) !important;
+}
+
+.reader-progress-chapter {
+  background: #10b981 !important;
+}
+
+/* Settings Modal Themes */
+.reader-theme-light .reader-settings-modal {
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(203, 213, 225, 0.5) !important;
+  color: #1e293b !important;
+}
+
+.reader-theme-dark .reader-settings-modal {
+  background: rgba(31, 41, 55, 0.85) !important;
+  border: 1px solid rgba(75, 85, 99, 0.5) !important;
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-sepia .reader-settings-modal {
+  background: rgba(254, 243, 199, 0.85) !important;
+  border: 1px solid rgba(217, 119, 6, 0.5) !important;
+  color: #7c2d12 !important;
+}
+
+/* Input and Select Themes */
+.reader-theme-light .reader-input {
+  background: white !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+.reader-theme-dark .reader-input {
+  background: #374151 !important;
+  border: 1px solid #4b5563 !important;
+  color: #f3f4f6 !important;
+}
+
+.reader-theme-sepia .reader-input {
+  background: #fef3c7 !important;
+  border: 1px solid #d97706 !important;
+  color: #7c2d12 !important;
+}
+
+/* Prose Content Themes */
+.reader-theme-light .prose {
+  color: #374151 !important;
+}
+
+.reader-theme-light .prose h1,
+.reader-theme-light .prose h2,
+.reader-theme-light .prose h3,
+.reader-theme-light .prose h4,
+.reader-theme-light .prose h5,
+.reader-theme-light .prose h6 {
+  color: #1f2937 !important;
+}
+
+.reader-theme-light .prose strong {
+  color: #111827 !important;
+}
+
+.reader-theme-dark .prose {
+  color: #d1d5db !important;
+}
+
+.reader-theme-dark .prose h1,
+.reader-theme-dark .prose h2,
+.reader-theme-dark .prose h3,
+.reader-theme-dark .prose h4,
+.reader-theme-dark .prose h5,
+.reader-theme-dark .prose h6 {
+  color: #f9fafb !important;
+}
+
+.reader-theme-dark .prose strong {
+  color: #ffffff !important;
+}
+
+.reader-theme-sepia .prose {
+  color: #92400e !important;
+}
+
+.reader-theme-sepia .prose h1,
+.reader-theme-sepia .prose h2,
+.reader-theme-sepia .prose h3,
+.reader-theme-sepia .prose h4,
+.reader-theme-sepia .prose h5,
+.reader-theme-sepia .prose h6 {
+  color: #78350f !important;
+}
+
+.reader-theme-sepia .prose strong {
+  color: #451a03 !important;
+}
+
+/* Transition for smooth theme changes */
+.reader-theme-container,
+.reader-theme-container * {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+}
+
+/* Page flip animation for chapter navigation */
+.reader-flip-wrapper {
+  perspective: 1200px;
+}
+
+.reader-flip-wrapper > * {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+.reader-page-flip {
+  animation: readerPageFlip 600ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.reader-page-flip-reverse {
+  /* Play the same keyframes in reverse to mirror the flip direction */
+  animation: readerPageFlip 600ms cubic-bezier(.2,.8,.2,1) both reverse;
+}
+
+@keyframes readerPageFlip {
+  0% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  49% {
+    transform: rotateY(90deg);
+    opacity: 0;
+  }
+  50% {
+    transform: rotateY(-90deg);
+    opacity: 0;
+  }
+  100% {
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+}

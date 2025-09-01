@@ -86,7 +86,7 @@ export default function AdminUploadPage() {
                 </ul>
               </div>
 
-              <button className="w-full mt-6 bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors">
+              <button className="w-full mt-6 btn-primary px-4 py-2">
                 Get Started
               </button>
             </div>

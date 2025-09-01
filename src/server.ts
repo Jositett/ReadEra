@@ -1,6 +1,7 @@
 import Fastify from "fastify";
 import { PrismaClient } from "@prisma/client";
 import dotenv from "dotenv";
+import path from "path";
 
 // Import plugins
 import { helmetPlugin } from "./plugins/helmet";
@@ -53,6 +54,8 @@ const fastify = Fastify({
   disableRequestLogging: false,
   ignoreTrailingSlash: true,
   caseSensitive: false,
+  // Increase body size limits for large content
+  bodyLimit: 100 * 1024 * 1024, // 100MB for JSON payloads
   // Request ID generation for better tracing
   genReqId: () => {
     return `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -78,26 +81,34 @@ const registerPlugins = async () => {
     // 2. File upload support
     await fastify.register(import("@fastify/multipart"), {
       limits: {
-        fileSize: 50 * 1024 * 1024, // 50MB
+        fileSize: 100 * 1024 * 1024, // 100MB
+        files: 10, // Max 10 files per request
+        fieldSize: 100 * 1024 * 1024, // 100MB for form fields
       },
     });
 
-    // 3. Static file serving
+    // 3. Static file serving for uploads
     await fastify.register(import("@fastify/static"), {
-      root: process.cwd(),
+      root: path.join(process.cwd(), "uploads"),
       prefix: "/uploads/",
-      serve: false, // We'll handle this in upload routes
+    });
+    
+    // 4. Static file serving for images
+    await fastify.register(import("@fastify/static"), {
+      root: path.join(process.cwd(), "frontend", "public"),
+      prefix: "/Images/",
+      decorateReply: false
     });
 
-    // 4. Rate limiting
+    // 5. Rate limiting
     await fastify.register(rateLimitPlugin);
 
-    // 5. Authentication (register JWT plugin)
+    // 6. Authentication (register JWT plugin)
     await fastify.register(import('@fastify/jwt'), {
       secret: process.env.JWT_SECRET || 'your-secret-key'
     });
     
-    // 6. Custom auth plugin
+    // 7. Custom auth plugin
     await fastify.register(authPlugin);
 
     // Runtime check: ensure the auth plugin exposed the authenticate decorator
@@ -116,10 +127,10 @@ const registerPlugins = async () => {
     
     fastify.log.info(`JWT Secret configured: ${(process.env.JWT_SECRET || 'your-secret-key').substring(0, 10)}...`);
 
-    // 7. Error handling (register last)
+    // 8. Error handling (register last)
     await fastify.register(errorHandlerPlugin);
 
-    // 8. WebSocket (real-time)
+    // 9. WebSocket (real-time)
     await fastify.register(websocketPlugin);
 
     fastify.log.info("All plugins registered successfully");
@@ -260,5 +271,7 @@ process.on("unhandledRejection", (reason, promise) => {
   process.exit(1);
 });
 
-// Start the application
-start();
+// Start the application only if not in test environment
+if (process.env.NODE_ENV !== 'test') {
+  start();
+}

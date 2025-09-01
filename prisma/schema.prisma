@@ -29,6 +29,7 @@ model User {
   followers     Follow[] @relation("UserFollowers")
   following     Follow[] @relation("UserFollowing")
   subscriptions Subscription[]
+  versions      ContentVersion[] @relation("ContentVersions")
 
   @@map("users")
 }
@@ -57,6 +58,7 @@ model Content {
   highlights      Highlight[]
   progress        ReadingProgress[]
   tags            ContentTag[]
+  versions        ContentVersion[]
 
   @@map("content")
 }
@@ -203,4 +205,21 @@ enum SubscriptionStatus {
   CANCELED
   PAST_DUE
   UNPAID
+}
+model ContentVersion {
+  id          String   @id @default(cuid())
+  contentId   String
+  version     String
+  title       String
+  content     String?  @db.Text
+  metadata    Json     @default("{}")
+  description String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+
+  // Relations
+  contentRef  Content  @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  creator     User     @relation("ContentVersions", fields: [createdBy], references: [id])
+
+  @@map("content_versions")
 }

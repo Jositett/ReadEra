@@ -2,13 +2,17 @@
 
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { BookOpen, Clock, Eye, User, Calendar, Tag, Mail, ExternalLink } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
+import { Calendar, Clock, User, BookOpen, FileText, Mail, Eye, Tag } from 'lucide-react'
+import { GenericCover } from '@/components/Landing/GenericCovers'
+import { apiClient } from '@/lib/api'
+import { getImageUrl } from '@/utils/imageUtils'
 
-interface ContentDetail {
+interface ContentData {
   id: string
   title: string
   description: string
+  content: string
   contentType: 'BOOK' | 'ARTICLE' | 'NEWSLETTER'
   author: {
     id: string
@@ -20,64 +24,83 @@ interface ContentDetail {
   createdAt: string
   coverImage?: string
   metadata?: any
-  // Book-specific
-  chapters?: Array<{
-    id: string
-    title: string
-    order: number
-  }>
-  chapterCount?: number
-  totalWords?: number
-  // Article-specific
-  tags?: string[]
-  category?: string
-  readingLevel?: string
-  // Newsletter-specific
-  issueNumber?: number
-  newsletterName?: string
-  subscribeUrl?: string
-  previousIssues?: any[]
+  chapters?: any[]
 }
 
-export default function ContentDetailPage() {
+export default function ContentDetailsPage() {
   const params = useParams()
   const router = useRouter()
   const { user } = useAuth()
-  const [content, setContent] = useState<ContentDetail | null>(null)
+  const [content, setContent] = useState<ContentData | null>(null)
+  const [chapters, setChapters] = useState<any[]>([])
+  const [progress, setProgress] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user) return
-    loadContentDetail()
+    loadContent()
   }, [params.id, user])
 
-  const loadContentDetail = async () => {
+  const loadContent = async () => {
     try {
       const { apiClient } = await import('@/lib/api')
-      const data = await apiClient.getContentDetail(params.id as string)
+      const data = await apiClient.getContentById(params.id as string)
+      console.log('[DEBUG] Content data loaded:', data)
+      console.log('[DEBUG] Cover image value:', data?.coverImage)
       setContent(data)
+      
+      // Load chapters if it's a book
+      if (data.contentType === 'BOOK') {
+        try {
+          const chaptersData = await apiClient.getChaptersByContent(params.id as string)
+          setChapters(chaptersData || [])
+        } catch (chaptersError) {
+          console.error('Failed to load chapters:', chaptersError)
+          setChapters([])
+        }
+      }
+      
+      // Load reading progress
+      try {
+        const progressData = await apiClient.getReadingProgress(params.id as string)
+        setProgress(progressData?.progress || 0)
+      } catch (progressError) {
+        console.error('Failed to load progress:', progressError)
+        setProgress(0)
+      }
     } catch (error) {
-      console.error('Failed to load content detail:', error)
-      setError('Failed to load content details')
+      console.error('Failed to load content:', error)
+      setError('Failed to load content')
     } finally {
       setLoading(false)
     }
   }
 
-  const startReading = () => {
-    router.push(`/read/${content?.id}`)
+  const getContentIcon = (type: string) => {
+    switch (type) {
+      case 'BOOK': return <BookOpen className="w-5 h-5" />
+      case 'ARTICLE': return <FileText className="w-5 h-5" />
+      case 'NEWSLETTER': return <Mail className="w-5 h-5" />
+      default: return <FileText className="w-5 h-5" />
+    }
+  }
+
+  const getContentTypeColor = (type: string) => {
+    switch (type) {
+      case 'BOOK': return 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400'
+      case 'ARTICLE': return 'bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400'
+      case 'NEWSLETTER': return 'bg-purple-100 text-purple-800 dark:bg-purple-900/20 dark:text-purple-400'
+      default: return 'bg-gray-100 text-gray-800 dark:bg-gray-900/20 dark:text-gray-400'
+    }
   }
 
   if (!user) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Please log in to view content</h1>
-          <a
-            href="/login"
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-          >
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Please log in</h1>
+          <a href="/login" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors">
             Go to Login
           </a>
         </div>
@@ -90,7 +113,7 @@ export default function ContentDetailPage() {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading content details...</p>
+          <p className="text-gray-600 dark:text-gray-400">Loading content...</p>
         </div>
       </div>
     )
@@ -101,14 +124,12 @@ export default function ContentDetailPage() {
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">Content Not Found</h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            {error || 'The requested content could not be found.'}
-          </p>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">{error || 'The requested content could not be found.'}</p>
           <button
-            onClick={() => router.back()}
+            onClick={() => router.push('/library')}
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
           >
-            Go Back
+            Back to Library
           </button>
         </div>
       </div>
@@ -117,216 +138,178 @@ export default function ContentDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 mb-6">
-          <div className="flex items-start gap-6">
-            {/* Cover Image */}
-            {content.coverImage && (
-              <div className="flex-shrink-0">
-                <img
-                  src={content.coverImage}
-                  alt={content.title}
-                  className="w-32 h-48 object-cover rounded-lg shadow-md"
-                />
-              </div>
-            )}
-
-            {/* Content Info */}
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                <span className={`px-2 py-1 text-xs font-medium rounded-full ${
-                  content.contentType === 'BOOK' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
-                  content.contentType === 'ARTICLE' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200' :
-                  'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200'
-                }`}>
-                  {content.contentType}
-                </span>
-              </div>
-
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">
-                {content.title}
-              </h1>
-
-              {content.description && (
-                <p className="text-gray-600 dark:text-gray-400 mb-4 leading-relaxed">
-                  {content.description}
-                </p>
-              )}
-
-              {/* Author */}
-              <div className="flex items-center gap-3 mb-4">
-                {content.author.avatar && (
-                  <img
-                    src={content.author.avatar}
-                    alt={content.author.username}
-                    className="w-10 h-10 rounded-full"
-                  />
-                )}
-                <div>
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4 text-gray-500" />
-                    <span className="font-medium text-gray-900 dark:text-white">
-                      {content.author.username}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Stats */}
-              <div className="flex items-center gap-6 text-sm text-gray-600 dark:text-gray-400 mb-6">
-                <div className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  <span>{content.estimatedTime} min read</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Eye className="w-4 h-4" />
-                  <span>{content.viewCount} views</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4" />
-                  <span>{new Date(content.createdAt).toLocaleDateString()}</span>
-                </div>
-              </div>
-
-              {/* Start Reading Button */}
-              <button
-                onClick={startReading}
-                className="flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition-colors"
-              >
-                <BookOpen className="w-5 h-5" />
-                Start Reading
-              </button>
-            </div>
-          </div>
+        <div className="mb-8">
+          <button
+            onClick={() => router.push('/library')}
+            className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mb-4"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Library
+          </button>
         </div>
 
-        {/* Content Type Specific Details */}
-        {content.contentType === 'BOOK' && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 mb-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Book Details</h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              {content.chapterCount && (
-                <div className="text-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                    {content.chapterCount}
+        {/* Content Details */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+          {/* Cover/Header Section */}
+          <div className="p-4 sm:p-6 lg:p-8 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-700">
+            <div className="flex flex-col sm:flex-row items-start gap-6">
+              <div className="flex-shrink-0 mx-auto sm:mx-0">
+                {(() => {
+                  console.log('[DEBUG] Rendering cover - coverImage:', content.coverImage);
+                  console.log('[DEBUG] Should show real cover:', content.coverImage && content.coverImage !== '/images/covers/default-book.svg');
+                  return null;
+                })()}
+                {content.coverImage && content.coverImage !== '/images/covers/default-book.svg' ? (
+                  <img
+                    src={getImageUrl(content.coverImage)}
+                    alt={content.title}
+                    className="w-32 h-48 object-contain bg-gray-100 dark:bg-gray-800 rounded-lg shadow-md"
+                    onError={(e) => {
+                      console.log('[DEBUG] Image failed to load:', getImageUrl(content.coverImage));
+                      e.currentTarget.style.display = 'none';
+                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                ) : null}
+                {(!content.coverImage || content.coverImage === '/images/covers/default-book.svg') && (
+                  <div className="w-32 h-48 rounded-lg shadow-md overflow-hidden">
+                    <GenericCover 
+                      type={content.contentType}
+                      title={content.title}
+                      className="w-full h-full"
+                    />
                   </div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">Chapters</div>
+                )}
+              </div>
+              
+              <div className="flex-1 text-center sm:text-left">
+                <div className="flex items-center justify-center sm:justify-start gap-2 mb-2">
+                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getContentTypeColor(content.contentType)}`}>
+                    {getContentIcon(content.contentType)}
+                    {content.contentType}
+                  </span>
                 </div>
-              )}
-              {content.totalWords && (
-                <div className="text-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                  <div className="text-2xl font-bold text-green-600 dark:text-green-400">
-                    {content.totalWords.toLocaleString()}
+                
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white mb-4 leading-tight">{content.title}</h1>
+                
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-sm text-gray-600 dark:text-gray-400 mb-4">
+                  <div className="flex items-center gap-1">
+                    <User className="w-4 h-4" />
+                    {content.author.username}
                   </div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400">Words</div>
+                  <div className="flex items-center gap-1">
+                    <Clock className="w-4 h-4" />
+                    {content.estimatedTime} min read
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Eye className="w-4 h-4" />
+                    {content.viewCount} views
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Calendar className="w-4 h-4" />
+                    {new Date(content.createdAt).toLocaleDateString()}
+                  </div>
                 </div>
-              )}
-              <div className="text-center p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
-                  {content.estimatedTime}
-                </div>
-                <div className="text-sm text-gray-600 dark:text-gray-400">Minutes</div>
+
+                {content.description && (
+                  <p className="text-gray-700 dark:text-gray-300 leading-relaxed">{content.description}</p>
+                )}
               </div>
             </div>
-
-            {content.chapters && content.chapters.length > 0 && (
-              <div>
-                <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-3">Table of Contents</h3>
-                <div className="space-y-2">
-                  {content.chapters.slice(0, 5).map((chapter) => (
-                    <div key={chapter.id} className="flex items-center gap-3 p-3 bg-gray-50 dark:bg-gray-700 rounded-lg">
-                      <span className="text-sm font-medium text-gray-500 dark:text-gray-400 w-8">
-                        {chapter.order}
-                      </span>
-                      <span className="text-gray-900 dark:text-white">{chapter.title}</span>
-                    </div>
-                  ))}
-                  {content.chapters.length > 5 && (
-                    <div className="text-center py-2">
-                      <span className="text-sm text-gray-500 dark:text-gray-400">
-                        +{content.chapters.length - 5} more chapters
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
-        )}
 
-        {content.contentType === 'ARTICLE' && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 mb-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Article Details</h2>
-            
-            {content.category && (
+          {/* Progress Section */}
+          {progress > 0 && (
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
               <div className="mb-4">
-                <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Category: </span>
-                <span className="text-gray-900 dark:text-white">{content.category}</span>
-              </div>
-            )}
-
-            {content.readingLevel && (
-              <div className="mb-4">
-                <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Reading Level: </span>
-                <span className="text-gray-900 dark:text-white">{content.readingLevel}</span>
-              </div>
-            )}
-
-            {content.tags && content.tags.length > 0 && (
-              <div>
-                <div className="flex items-center gap-2 mb-3">
-                  <Tag className="w-4 h-4 text-gray-500" />
-                  <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Tags</span>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Reading Progress</span>
+                  <span className="text-sm text-gray-600 dark:text-gray-400">{Math.round(progress)}%</span>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {content.tags.map((tag, index) => (
-                    <span
-                      key={index}
-                      className="px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 text-sm rounded-full"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+                <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                  <div 
+                    className="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                  />
                 </div>
               </div>
-            )}
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <button
+                onClick={() => router.push(`/read/${content.id}?from=details`)}
+                className="w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors font-medium"
+              >
+                <BookOpen className="w-4 h-4" />
+                {progress > 0 ? 'Continue Reading' : 'Start Reading'}
+              </button>
+              
+              {content.contentType === 'BOOK' && chapters.length > 0 && (
+                <div className="text-sm text-gray-600 dark:text-gray-400">
+                  {chapters.length} chapters available
+                </div>
+              )}
+            </div>
           </div>
-        )}
 
-        {content.contentType === 'NEWSLETTER' && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-6 mb-6">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-4">Newsletter Details</h2>
-            
-            <div className="flex items-center gap-3 mb-4">
-              <Mail className="w-5 h-5 text-blue-600" />
-              <div>
-                <div className="font-medium text-gray-900 dark:text-white">
-                  {content.newsletterName || 'Newsletter'}
-                </div>
-                {content.issueNumber && (
-                  <div className="text-sm text-gray-600 dark:text-gray-400">
-                    Issue #{content.issueNumber}
+          {/* Chapters Section for Books */}
+          {content.contentType === 'BOOK' && chapters.length > 0 && (
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700">
+              <h3 className="font-medium text-gray-900 dark:text-white mb-4">Chapters ({chapters.length})</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
+                {chapters.map((chapter, index) => (
+                  <div key={chapter.id} className="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                       onClick={() => router.push(`/read/${content.id}?chapter=${index}&from=details`)}>
+                    <div className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white mb-1">
+                      Chapter {index + 1}
+                    </div>
+                    <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 line-clamp-2 leading-tight">
+                      {chapter.title}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Additional Info */}
+          {content.metadata && Object.keys(content.metadata).length > 0 && (
+            <div className="p-4 sm:p-6 border-t border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50">
+              <h3 className="font-medium text-gray-900 dark:text-white mb-3">Additional Information</h3>
+              <div className="space-y-2 text-sm">
+                {content.metadata.tags && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <Tag className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                    <div className="flex flex-wrap gap-1">
+                      {content.metadata.tags.map((tag: string, index: number) => (
+                        <span key={index} className="px-2 py-1 bg-gray-200 dark:bg-gray-700 rounded text-xs">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {content.metadata.issueNumber && (
+                  <div className="text-gray-600 dark:text-gray-400">
+                    Issue #{content.metadata.issueNumber}
+                  </div>
+                )}
+                {content.metadata.newsletterName && (
+                  <div className="text-gray-600 dark:text-gray-400">
+                    Newsletter: {content.metadata.newsletterName}
                   </div>
                 )}
               </div>
             </div>
-
-            {content.subscribeUrl && (
-              <a
-                href={content.subscribeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-lg transition-colors"
-              >
-                <Mail className="w-4 h-4" />
-                Subscribe to Newsletter
-                <ExternalLink className="w-4 h-4" />
-              </a>
-            )}
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   )

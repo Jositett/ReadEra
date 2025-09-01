@@ -36,10 +36,26 @@ export default function BookUploadPage() {
 
   const processFile = async (file: File) => {
     if (file.type === 'application/epub+zip' || file.name.endsWith('.epub')) {
-      setProcessingStatus('Extracting EPUB metadata...');
-      const processed = await processEPUB(file);
-      setExtractedData(processed);
-      return processed;
+      setProcessingStatus('Reading EPUB file...');
+      try {
+        const processed = await processEPUB(file);
+        setExtractedData(processed);
+        setProcessingStatus('EPUB processed successfully!');
+        return processed;
+      } catch (error) {
+        console.error('EPUB processing failed:', error);
+        setProcessingStatus('EPUB processing failed - will process on server');
+        // Return basic metadata from filename
+        const fileName = file.name.replace('.epub', '');
+        const parts = fileName.split(' - ');
+        return {
+          title: parts[0] || fileName,
+          author: parts[1] || 'Unknown Author',
+          description: 'EPUB will be fully processed after upload',
+          language: 'en',
+          estimatedReadTime: Math.ceil(file.size / 10000),
+        };
+      }
     } else {
       // Basic metadata extraction from filename for PDFs
       const fileName = file.name.replace(/\.[^/.]+$/, '');
@@ -79,10 +95,19 @@ export default function BookUploadPage() {
       }));
     } catch (error) {
       console.error('Error processing file:', error);
-      setProcessingStatus('Failed to process file');
+      setProcessingStatus('Processing failed - will process on server');
+      // Still set basic metadata from filename
+      const fileName = uploadedFile.name.replace(/\.[^/.]+$/, '');
+      const parts = fileName.split(' - ');
+      setMetadata(prev => ({
+        ...prev,
+        title: parts[0] || fileName,
+        author: parts[1] || prev.author,
+        description: 'File will be processed after upload',
+      }));
     } finally {
       setProcessing(false);
-      setProcessingStatus('');
+      setTimeout(() => setProcessingStatus(''), 3000); // Clear status after 3 seconds
     }
   }, []);
 
@@ -194,16 +219,35 @@ export default function BookUploadPage() {
           )}
 
           {extractedData && !processing && (
-            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <div className={`border rounded-lg p-4 ${
+              extractedData.chapters && extractedData.chapters.length > 1
+                ? 'bg-green-50 border-green-200'
+                : 'bg-yellow-50 border-yellow-200'
+            }`}>
               <div className="flex items-center">
-                <CheckCircle className="h-5 w-5 text-green-600 mr-2" />
+                <CheckCircle className={`h-5 w-5 mr-2 ${
+                  extractedData.chapters && extractedData.chapters.length > 1
+                    ? 'text-green-600'
+                    : 'text-yellow-600'
+                }`} />
                 <div>
-                  <h4 className="text-sm font-medium text-green-800">
-                    ✅ EPUB processed successfully!
+                  <h4 className={`text-sm font-medium ${
+                    extractedData.chapters && extractedData.chapters.length > 1
+                      ? 'text-green-800'
+                      : 'text-yellow-800'
+                  }`}>
+                    {extractedData.chapters && extractedData.chapters.length > 1
+                      ? '✅ EPUB processed successfully!'
+                      : '⚠️ Basic processing completed'}
                   </h4>
-                  <p className="text-sm text-green-600">
-                    Found {extractedData.chapters?.length || 0} chapters
-                    {extractedData.coverImage && ' and extracted cover image'}
+                  <p className={`text-sm ${
+                    extractedData.chapters && extractedData.chapters.length > 1
+                      ? 'text-green-600'
+                      : 'text-yellow-600'
+                  }`}>
+                    {extractedData.chapters && extractedData.chapters.length > 1
+                      ? `Found ${extractedData.chapters.length} chapters${extractedData.coverImage ? ' and extracted cover image' : ''}`
+                      : 'Full EPUB processing will happen on the server after upload'}
                   </p>
                 </div>
               </div>

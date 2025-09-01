@@ -5,7 +5,7 @@ const searchService = new SearchService();
 
 export async function searchRoutes(fastify: FastifyInstance) {
   // Search content
-  fastify.get('/search', {
+  fastify.get('/', {
     schema: {
       querystring: {
         type: 'object',

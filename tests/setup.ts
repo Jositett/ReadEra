@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import Fastify, { FastifyInstance } from 'fastify';
 import { helmetPlugin } from '../src/plugins/helmet';
 import { rateLimitPlugin } from '../src/plugins/rateLimit';
-import authPlugin from '../src/plugins/auth';
+import { authPlugin } from '../src/plugins/auth';
 import { errorHandlerPlugin } from '../src/plugins/errorHandler';
 import { authRoutes } from '../src/routes/auth';
 import { contentRoutes } from '../src/routes/content';
@@ -25,27 +25,13 @@ export async function createTestApp(): Promise<FastifyInstance> {
   // Add Prisma to app instance
   app.decorate('prisma', prisma);
   
-  // Register minimal plugins
+  // Register JWT plugin
   await app.register(import('@fastify/jwt'), {
     secret: 'test-secret-key'
   });
   
-  // Simple auth decorators
-  app.decorate('authenticate', async function(request: any) {
-    try {
-      await request.jwtVerify();
-    } catch (err) {
-      throw new Error('Unauthorized');
-    }
-  });
-  
-  app.decorate('authenticateOptional', async function(request: any) {
-    try {
-      await request.jwtVerify();
-    } catch (err) {
-      // Optional auth - don't throw error
-    }
-  });
+  // Register auth plugin
+  await app.register(authPlugin);
   
   // Register routes without prefixes to avoid conflicts
   await app.register(authRoutes, { prefix: '/auth' });

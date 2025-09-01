@@ -4,16 +4,39 @@ import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
 export class SearchService {
-  private client: Client;
+  private client: Client | null = null;
   private index = 'readera-content';
+  private elasticsearchAvailable = false;
 
   constructor() {
-    this.client = new Client({
-      node: process.env.ELASTICSEARCH_URL || 'http://localhost:9200',
-    });
+    try {
+      this.client = new Client({
+        node: process.env.ELASTICSEARCH_URL || 'http://localhost:9200',
+      });
+      // Test connection
+      this.testConnection();
+    } catch (error) {
+      console.warn('Elasticsearch not available, falling back to database search');
+    }
+  }
+
+  private async testConnection() {
+    try {
+      if (this.client) {
+        await this.client.ping();
+        this.elasticsearchAvailable = true;
+      }
+    } catch (error) {
+      this.elasticsearchAvailable = false;
+    }
   }
 
   async indexContent(contentId: string) {
+    if (!this.elasticsearchAvailable || !this.client) {
+      // Skip indexing if Elasticsearch is not available
+      return;
+    }
+
     const content = await prisma.content.findUnique({
       where: { id: contentId },
       include: { author: true },
@@ -43,6 +66,18 @@ export class SearchService {
     tier?: string;
     author?: string;
   } = {}) {
+    if (this.elasticsearchAvailable && this.client) {
+      return this.elasticsearchSearch(query, filters);
+    } else {
+      return this.databaseSearch(query, filters);
+    }
+  }
+
+  private async elasticsearchSearch(query: string, filters: {
+    contentType?: string;
+    tier?: string;
+    author?: string;
+  }) {
     const must: any[] = [
       {
         multi_match: {
@@ -64,7 +99,7 @@ export class SearchService {
       must.push({ term: { author: filters.author } });
     }
 
-    const result = await this.client.search({
+    const result = await this.client!.search({
       index: this.index,
       body: {
         query: { bool: { must } },
@@ -87,7 +122,62 @@ export class SearchService {
     }));
   }
 
+  private async databaseSearch(query: string, filters: {
+    contentType?: string;
+    tier?: string;
+    author?: string;
+  }) {
+    const where: any = {
+      status: 'PUBLISHED',
+      OR: [
+        { title: { contains: query, mode: 'insensitive' } },
+        { description: { contains: query, mode: 'insensitive' } },
+        { content: { contains: query, mode: 'insensitive' } },
+      ],
+    };
+
+    if (filters.contentType) {
+      where.contentType = filters.contentType;
+    }
+    if (filters.tier) {
+      where.tier = filters.tier;
+    }
+    if (filters.author) {
+      where.author = {
+        username: { contains: filters.author, mode: 'insensitive' }
+      };
+    }
+
+    const results = await prisma.content.findMany({
+      where,
+      include: {
+        author: {
+          select: { username: true }
+        }
+      },
+      take: 20,
+      orderBy: {
+        updatedAt: 'desc'
+      }
+    });
+
+    return results.map(content => ({
+      id: content.id,
+      title: content.title,
+      description: content.description,
+      author: content.author.username,
+      contentType: content.contentType,
+      tier: content.tier,
+      score: 1.0,
+      highlights: {}
+    }));
+  }
+
   async deleteContent(contentId: string) {
+    if (!this.elasticsearchAvailable || !this.client) {
+      return;
+    }
+    
     await this.client.delete({
       index: this.index,
       id: contentId,
@@ -95,6 +185,10 @@ export class SearchService {
   }
 
   async createIndex() {
+    if (!this.elasticsearchAvailable || !this.client) {
+      return;
+    }
+    
     const exists = await this.client.indices.exists({ index: this.index });
     
     if (!(exists as any).body) {

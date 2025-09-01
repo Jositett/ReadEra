@@ -44,8 +44,12 @@ export function useCollaboration({
         auth: { token: getAuthToken() },
         forceNew: false,
         reconnection: true,
+        // Use a conservative backoff strategy. Don't force websocket-only here to
+        // allow environments where websocket upgrades are blocked (proxies/nginx).
         reconnectionDelay: 1000,
-        reconnectionAttempts: 3
+        reconnectionDelayMax: 30000,
+        reconnectionAttempts: 10,
+        randomizationFactor: 0.5,
       })
 
     const socket = socketRef.current
@@ -56,8 +60,22 @@ export function useCollaboration({
       socket.emit('join-reading-session', contentId)
     })
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason: any) => {
       setIsConnected(false)
+      console.warn('[useCollaboration] socket disconnected:', reason)
+    })
+
+    // Diagnostic / resilience handlers
+    socket.on('connect_error', (err: any) => {
+      console.warn('[useCollaboration] connect_error', err && (err.message || err))
+    })
+
+    socket.on('reconnect_attempt', (attempt: number) => {
+      console.info('[useCollaboration] reconnect_attempt', attempt)
+    })
+
+    socket.on('reconnect_failed', () => {
+      console.warn('[useCollaboration] reconnect_failed')
     })
 
     // Collaboration events
@@ -118,13 +136,10 @@ export function useCollaboration({
     }
   }
 
-  const createVersion = async (changes: string) => {
+  const createVersion = async (description: string) => {
     try {
       const { apiClient } = await import('@/lib/api')
-      await apiClient.post(`/api/content/${contentId}/versions`, {
-        changes,
-        userId
-      })
+      await apiClient.createVersion(contentId, description)
     } catch (error) {
       console.error('Failed to create version:', error)
     }
